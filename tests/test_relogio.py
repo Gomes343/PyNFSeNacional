@@ -33,6 +33,12 @@ def test_margem_nao_e_zero():
     assert MARGEM_E0008_S >= 2
 
 
+def test_margem_cobre_o_atraso_medido_do_sefin():
+    """29/11/2026: o relógio do SEFIN ficou 7 a 8,5s atrás e a margem de 5s virou E0008 em
+    rajada. A margem tem de passar com folga do maior atraso já medido."""
+    assert MARGEM_E0008_S >= 30
+
+
 def test_momento_explicito_nao_leva_recuo():
     """O golden fixa `dh_emi` para o byte-diff — recuar aqui quebraria a assinatura."""
     fixo = datetime(2026, 6, 25, 10, 0, 0, tzinfo=FUSO_BRASILIA)

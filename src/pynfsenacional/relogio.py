@@ -48,9 +48,15 @@ def _fuso_brasilia() -> tzinfo:
 FUSO_BRASILIA = _fuso_brasilia()
 
 #: Segundos de recuo do `dhEmi` para não empatar com o relógio do SEFIN (E0008).
-#: 5s cobre com folga o espalhamento medido no pool deles (~0 a ~1s) e é fiscalmente
-#: irrelevante — a competência é MENSAL e o minuto sequer aparece na DANFSe.
-MARGEM_E0008_S = 5
+#: Era 5s, medidos contra um pool que andava de ~0 a ~1s atrás de nós. Em 29/11/2026 o
+#: relógio do SEFIN amanheceu **7 a 8,5s ATRÁS** (header `Date` de sefin.nfse.gov.br e
+#: www.nfse.gov.br; Google e gov.br batendo com o NTP) e a folga `dhProc − dhEmi`, que foi
+#: ≥ +5s em TODAS as notas de 04 a 28/11, caiu para 0 a −2s: 10 de 45 notas de um lote e 3 de 4
+#: pedidos avulsos em E0008, e a retentativa de 10s caía de novo — com o atraso FIXO, esperar
+#: não ajuda, o `dhEmi` novo nasce tão "no futuro" quanto o anterior. 60s cobre um relógio
+#: deles vários segundos fora sem depender de medida, e segue fiscalmente irrelevante: a
+#: competência é MENSAL e a trava de meia-noite do `recuar` nunca deixa o dia mudar.
+MARGEM_E0008_S = 60
 
 
 def agora() -> datetime:

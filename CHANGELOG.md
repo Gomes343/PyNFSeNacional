@@ -5,6 +5,14 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Corrigido
+- **E0008 em rajada com o relógio do SEFIN atrasado.** Em 29/11/2026 o relógio dos servidores do
+  SEFIN Nacional ficou 7 a 8,5 s atrás do horário oficial, e a margem de 5 s do `dhEmi` deixou de
+  bastar: a DPS chegava "no futuro" deles e era recusada com E0008, inclusive na retentativa (com o
+  atraso fixo, o `dhEmi` novo nasce tão adiante quanto o anterior). `relogio.MARGEM_E0008_S` passa
+  de 5 para **60 s**. Fiscalmente irrelevante: a competência é mensal e a trava de meia-noite do
+  `recuar` continua impedindo o recuo de trocar o dia.
+
 ## [1.9.0] - 2026-11-25
 
 Preparação para **dezembro de 2026**, continuação da NT 009. O portal anunciou os releases 1 a 3 da
