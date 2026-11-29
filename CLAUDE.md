@@ -108,6 +108,8 @@ ponta a ponta: **validar → montar DPS → assinar → transporte mTLS → Nota
   e `Emissor.sincronizar_dfe` (`dfe.py`, caixa postal do ADN por NSU). Validados ao vivo em
   homologação. O contador de nDPS deixou de travar no `ja_emitida` (compara valor + tomador da
   nota achada) e o valor passou a `Decimal`. Regra em `docs/conhecimento-fiscal.md` §5, §16–§18.
+- **1.9.1 (29/11/2026) — margem do E0008 de 5s para 60s:** o relógio do SEFIN ficou 7 a 8,5s
+  atrás e a margem de 5s virou E0008 em rajada (§ E0008 causa 3 em `docs/conhecimento-fiscal.md`).
 - **1.9.0 (25/11/2026) — tomador no exterior e exportação de serviço:** `nif`/`motivo_sem_nif`
   + `endExt` no tomador, `comercio_exterior` por nota (`serv/comExt`) e `tribISSQN=3` com
   `cPaisResult`, validados pelo Anexo I v1.01; sequência conferida contra duas notas reais do Emissor

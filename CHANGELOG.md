@@ -5,13 +5,18 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+## [1.9.1] - 2026-11-29
+
 ### Corrigido
 - **E0008 em rajada com o relógio do SEFIN atrasado.** Em 29/11/2026 o relógio dos servidores do
   SEFIN Nacional ficou 7 a 8,5 s atrás do horário oficial, e a margem de 5 s do `dhEmi` deixou de
   bastar: a DPS chegava "no futuro" deles e era recusada com E0008, inclusive na retentativa (com o
   atraso fixo, o `dhEmi` novo nasce tão adiante quanto o anterior). `relogio.MARGEM_E0008_S` passa
   de 5 para **60 s**. Fiscalmente irrelevante: a competência é mensal e a trava de meia-noite do
-  `recuar` continua impedindo o recuo de trocar o dia.
+  `recuar` continua impedindo o recuo de trocar o dia. O `dhEvento` do cancelamento usa o mesmo
+  recuo (o evento também é recusado "no futuro"); cancelar menos de 1 minuto depois da emissão
+  passa a levar um `dhEvento` anterior ao da nota — se o SEFIN um dia recusar por isso, basta
+  esperar o minuto ou passar `dh_evento`.
 
 ## [1.9.0] - 2026-11-25
 
