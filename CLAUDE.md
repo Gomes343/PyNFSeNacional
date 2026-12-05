@@ -108,13 +108,25 @@ ponta a ponta: **validar → montar DPS → assinar → transporte mTLS → Nota
   e `Emissor.sincronizar_dfe` (`dfe.py`, caixa postal do ADN por NSU). Validados ao vivo em
   homologação. O contador de nDPS deixou de travar no `ja_emitida` (compara valor + tomador da
   nota achada) e o valor passou a `Decimal`. Regra em `docs/conhecimento-fiscal.md` §5, §16–§18.
+- **Não publicado (05/12/2026) — Release 2 da NT 009 como leiaute da homologação:** pacote
+  `20261124` em `tests/xsd/` e `LEIAUTE_NT009_R2` como padrão da homologação (a produção segue no
+  `20260209`, byte a byte: hashes pinados e golden intactos). No Release 2 o `indDest` sai do grupo
+  IBSCBS e vira obrigatório no `infDPS`, depois do `toma`, em toda DPS; o `comExt` perde o
+  `vServMoeda` e ganha `nFatura`/`vFatura`/`nDUIMP`/`nDUE`/`nContCambio` e o modo 5; a virada
+  (`leiaute_recusado`/`outro_leiaute`) reconhece o E1235 do `indDest`; o `nt009-sn` foi refeito sobre
+  o `20261124`. Regra em `docs/conhecimento-fiscal.md` §19 e §22.
+  **Cronograma real (portal, 04/12/2026):** Releases 1–3 em produção em **07/12/2026**, em
+  ENDPOINTS NOVOS com o leiaute **1.02** (URLs só em 07/12); os endpoints v1.01 seguem no
+  `20260209`. Os campos do Simples (§8) só no **Release 4, em 24/12/2026**. Pendente para 07/12:
+  o pacote v1.02, as URLs novas, `versao="1.02"` e a chave nova (série + 4 alfanuméricos, §2.17 —
+  `chave.py` já lê). Pendente para 24/12: trocar o `nt009-sn` pelo pacote oficial do Release 4.
 - **1.9.1 (29/11/2026) — margem do E0008 de 5s para 60s:** o relógio do SEFIN ficou 7 a 8,5s
   atrás e a margem de 5s virou E0008 em rajada (§ E0008 causa 3 em `docs/conhecimento-fiscal.md`).
 - **1.9.0 (25/11/2026) — tomador no exterior e exportação de serviço:** `nif`/`motivo_sem_nif`
   + `endExt` no tomador, `comercio_exterior` por nota (`serv/comExt`) e `tribISSQN=3` com
   `cPaisResult`, validados pelo Anexo I v1.01; sequência conferida contra duas notas reais do Emissor
   Web. Módulo `exterior.py`, regra em `docs/conhecimento-fiscal.md` §22, `tests/test_exterior.py`.
-- **1.9.0 (25/11/2026, preparação para a NT 009 em produção em 01/12) — locação de imóvel e virada de leiaute:** `imovel=` em `emitir`/`montar_dps`
+- **1.9.0 (25/11/2026, preparação para a NT 009, então anunciada para a produção em 01/12 — o real é 07/12, em endpoints novos) — locação de imóvel e virada de leiaute:** `imovel=` em `emitir`/`montar_dps`
   monta o `IBSCBS/imovel` (locação 99.03 com copropriedade, unidades por CIB ou endereço e os ajustes da
   base, entre eles o redutor social), com as RN do Anexo I da NT 009 (E0928–E0966, E1547) em `imovel.py`;
   e a virada automática de leiaute (E1235 citando o `finNFSe` → a mesma DPS no outro). Regra em
@@ -163,12 +175,14 @@ pyproject deles parece engano) só entra para gerar o PDF. Import lazy em `danfs
 **Publicado:** repo em github.com/Gomes343/PyNFSeNacional e pacote no PyPI (`PyNFSeNacionalGT`) —
 release por tag `vX.Y.Z` (PyPI via Trusted Publishing + Release do GitHub, sem token no repo).
 **Em aberto:** (1) endurecimento a partir de mais emissões reais; (2) grupo IBS/CBS do **Simples**
-(01/01/2027): os campos `regApIBSCBSSN`/`cAtvSN` da NT 009 estão no leiaute `nt009-sn` (17/11/2026,
-só por config, com XSD de teste NÃO oficial em `tests/xsd/nt009-sn/`); falta o pacote oficial de
-esquemas (trocar a pasta e dar ao leiaute a data dele), o optante pendente (`opSimpNac=4`) e os casos
-não cobertos do grupo; (3) reportar o classifier de licença errado upstream; (4) trocar o
-leiaute padrão da produção quando ela virar para o pacote da NT 009 (até lá a virada é
-automática: E1235 citando o `finNFSe` → a mesma DPS no outro leiaute, §19); (5) evento de substituição.
+(01/01/2027): os campos `regApIBSCBSSN`/`cAtvSN` da NT 009 estão no leiaute `nt009-sn` (só por
+config, com XSD de teste NÃO oficial em `tests/xsd/nt009-sn/` = o `20261124` + os dois campos);
+falta o pacote oficial do **Release 4 (24/12/2026)** (trocar a pasta e dar ao leiaute a data dele),
+o optante pendente (`opSimpNac=4`) e os casos não cobertos do grupo; (3) reportar o classifier de
+licença errado upstream; (4) a **v1.02** (07/12/2026): pacote de esquemas, endpoints novos da Sefin
+e do ADN, `versao="1.02"` — os endpoints v1.01 da produção seguem no `20260209` (a virada automática,
+E1235 citando o `finNFSe` ou o `indDest`, vale dentro de um mesmo endpoint, §19); (5) evento de
+substituição.
 
 Tooling: `pip install -e ".[dev]"` (deps instalam no 3.10–3.14), lock com hashes
 (`requirements-dev.txt`), CI (`.github/workflows/ci.yml`), release por tag (`release.yml`).

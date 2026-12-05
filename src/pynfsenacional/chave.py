@@ -4,6 +4,11 @@ Layout: cMun 7 · **ambGer 1** · tpInsc 1 · CNPJ/CPF 14 · **nNFSe 13** · AAM
 Conferido contra 325 NFS-e autorizadas: o número de dentro da chave casa com o `<nNFSe>` em
 todas. Serve à nota recuperada (`ja_emitida`), que pode chegar só com a chave.
 
+Na NT 009 v1.02 (§2.17, leiaute 1.02) o código aleatório de 9 dígitos vira **série da DPS 5 ·
+código 4 alfanumérico**: a chave segue com 50 posições e as 36 primeiras (até o AAMM) não mudam,
+então o número e o emitente se leem igual. Por isso a chave é tratada como `[0-9A-Z]{50}` em
+toda a lib (o CNPJ alfanumérico também põe letras nela) e nunca como só dígitos.
+
 ☠️ A 8ª posição é o **ambiente GERADOR** (1 = prefeitura, 2 = Sistema Nacional), não o tipo de
 ambiente (produção/homologação): toda nota do Sistema Nacional tem 2 ali. A chave não diz em
 que ambiente a nota foi emitida.
@@ -30,7 +35,8 @@ def limpar(chave: str) -> str:
 
 
 def numero_da_chave(chave: str | None) -> str | None:
-    """nNFSe de dentro da chave — ou None se ela não tiver 50 dígitos."""
+    """nNFSe de dentro da chave — ou None se ela não tiver 50 posições ou o número (posições
+    24 a 36) não for só dígitos."""
     c = limpar(chave or "")
     if len(c) != 50 or not c[23:36].isdigit():
         return None
@@ -38,7 +44,7 @@ def numero_da_chave(chave: str | None) -> str | None:
 
 
 def chave_do_xml(xml: str | None) -> str | None:
-    """A chave a partir do XML da NFS-e: o `Id` do `infNFSe` (`NFS` + 50 dígitos).
+    """A chave a partir do XML da NFS-e: o `Id` do `infNFSe` (`NFS` + 50 posições).
 
     O XML devolvido pela SEFIN não traz `<chNFSe>`; a chave mora nesse `Id`."""
     m = _RE_ID_INFNFSE.search(xml or "")

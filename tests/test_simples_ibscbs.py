@@ -1,14 +1,16 @@
 """O Simples Nacional no IBS/CBS (NT 009 §2.4; docs §8): `regApIBSCBSSN` e `cAtvSN`.
 
-Os dois campos só existem no leiaute `nt009-sn` (Anexo VI v1.04.01), que nenhum pacote OFICIAL de
-esquemas publicou até 17/11/2026: ele só entra quando a config o força. O esquema de
-`tests/xsd/nt009-sn/` é o de 20/10/2026 com os dois elementos nas posições do Anexo VI (ver o
-README de lá) — prova a ordem, não substitui o pacote oficial.
+Os dois campos só existem no leiaute `nt009-sn` (Anexo VI v1.04.02), que nenhum pacote OFICIAL de
+esquemas publicou até 05/12/2026 (o cronograma os põe no Release 4, em 24/12/2026): ele só entra
+quando a config o força. O esquema de `tests/xsd/nt009-sn/` é o OFICIAL de 24/11/2026 (Release 2)
+com os dois elementos nas posições do Anexo VI (ver o README de lá) — prova a ordem, não
+substitui o pacote oficial.
 """
 
 from __future__ import annotations
 
 import copy
+import re
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +22,7 @@ from pynfsenacional import dps
 from pynfsenacional.config import (
     ATIVIDADES_SN_NFSE,
     LEIAUTE_NT009,
+    LEIAUTE_NT009_R2,
     LEIAUTE_NT009_SN,
     LEIAUTE_PRODUCAO,
     ClienteConfig,
@@ -93,13 +96,41 @@ def test_os_dois_campos_nas_posicoes_do_anexo_vi():
     assert _erros(xml, LEIAUTE_NT009_SN) == []
 
 
-def test_o_esquema_de_hoje_recusa_os_campos():
+def test_o_nt009_sn_e_o_release_2_com_os_dois_campos():
+    """Fora os campos do Simples, a DPS do nt009-sn é a do Release 2 (o indDest no infDPS)."""
+    inf = etree.fromstring(_montar(_sn(), LEIAUTE_NT009_SN).encode()).find(f"{{{NS}}}infDPS")
+    assert inf.find(f"{{{NS}}}indDest") is not None
+    sem_campos = _montar(_cfg(cNBS="123019800", ibscbs=IBSCBS), LEIAUTE_NT009_R2)
+    assert _erros(sem_campos, LEIAUTE_NT009_SN) == []      # os dois são opcionais no esquema
+
+
+def test_o_esquema_nt009_sn_e_o_oficial_mais_os_dois_campos():
+    """A pasta nt009-sn/ é o pacote 20261124 byte a byte, fora os blocos marcados NAO oficial."""
+    for nome in ("DPS_v1.01.xsd", "xmldsig-core-schema.xsd"):
+        assert (XSD / "nt009-sn" / nome).read_bytes() == (XSD / "20261124" / nome).read_bytes()
+    tc = (XSD / "nt009-sn" / "tiposComplexos_v1.01.xsd").read_text(encoding="utf-8", newline="")
+    tc, n = re.subn(r'\t\t\t<xs:element name="(?:regApIBSCBSSN|cAtvSN)".*?</xs:element>\r\n', "",
+                    tc, flags=re.S)
+    assert n == 2
+    oficial = (XSD / "20261124" / "tiposComplexos_v1.01.xsd").read_text(encoding="utf-8",
+                                                                        newline="")
+    assert tc == oficial
+    ts = (XSD / "nt009-sn" / "tiposSimples_v1.01.xsd").read_text(encoding="utf-8", newline="")
+    ts, n = re.subn(r"\t<!-- \[nt009-sn - NAO oficial.*</xs:simpleType>\r\n", "", ts, flags=re.S)
+    assert n == 1
+    oficial = (XSD / "20261124" / "tiposSimples_v1.01.xsd").read_text(encoding="utf-8",
+                                                                      newline="")
+    assert ts == oficial
+
+
+@pytest.mark.parametrize("leiaute", [LEIAUTE_NT009, LEIAUTE_NT009_R2])
+def test_o_esquema_de_hoje_recusa_os_campos(leiaute):
     """Controle negativo: sem o leiaute certo, a mesma DPS é E1235 — por isso só por config."""
-    erros = _erros(_montar(_sn(), LEIAUTE_NT009_SN), LEIAUTE_NT009)
+    erros = _erros(_montar(_sn(), LEIAUTE_NT009_SN), leiaute)
     assert any("regApIBSCBSSN" in e for e in erros)
 
 
-@pytest.mark.parametrize("leiaute", [LEIAUTE_PRODUCAO, LEIAUTE_NT009])
+@pytest.mark.parametrize("leiaute", [LEIAUTE_PRODUCAO, LEIAUTE_NT009, LEIAUTE_NT009_R2])
 def test_nos_leiautes_de_hoje_a_config_preparada_nao_muda_a_dps(leiaute):
     """A config pode chegar a 2027 antes do esquema: os campos ficam de fora, byte a byte."""
     sem = _cfg(cNBS="123019800", ibscbs=IBSCBS)
@@ -196,5 +227,5 @@ def test_dica_quando_o_ambiente_ainda_nao_aplica_o_leiaute_novo():
     msg = "[E1235] Falha no esquema XML: elemento 'cAtvSN' não esperado"
     dica = _dica_leiaute(msg, "E1235", LEIAUTE_NT009_SN)
     assert dica is not None and dica.startswith("[E1235]")
-    assert f'"leiaute": "{LEIAUTE_NT009}"' in dica
-    assert _dica_leiaute(msg, "E1235", LEIAUTE_NT009) == msg      # sem o leiaute novo, sem dica
+    assert f'"leiaute": "{LEIAUTE_NT009_R2}"' in dica
+    assert _dica_leiaute(msg, "E1235", LEIAUTE_NT009_R2) == msg   # sem o leiaute novo, sem dica

@@ -18,7 +18,7 @@ from test_leiaute import _erros
 
 from pynfsenacional import dps
 from pynfsenacional import imovel as im
-from pynfsenacional.config import LEIAUTE_NT009, LEIAUTE_PRODUCAO, ClienteConfig
+from pynfsenacional.config import LEIAUTE_NT009, LEIAUTE_NT009_R2, LEIAUTE_PRODUCAO, ClienteConfig
 
 NS = "{http://www.sped.fazenda.gov.br/nfse}"
 
@@ -90,6 +90,20 @@ def test_locacao_residencial_com_redutor_passa_no_xsd_da_nt009():
             for a in u.findall(f"{NS}gAjusteBCLocImoveis")] == [("04", "600.00"),
                                                                 ("01", "120.00")]
     assert g.findtext(f"{NS}valores/{NS}trib/{NS}cClassTrib") == "200027"
+
+
+def test_locacao_no_release_2_inddest_sobe_e_o_grupo_segue_igual():
+    """Release 2 (20261124, a homologação desde 24/11/2026): o indDest sai do IBSCBS e vai ao
+    infDPS; o imovel fica logo depois do cIndOp, com o mesmo conteúdo do Release 1."""
+    xml = _dps(APTO, LEIAUTE_NT009_R2)
+    assert _erros(xml, LEIAUTE_NT009_R2) == []
+    raiz = etree.fromstring(xml.encode())
+    g = raiz.find(f".//{NS}IBSCBS")
+    assert _filhos(g) == ["indFinal", "cIndOp", "imovel", "valores"]
+    inf = raiz.find(f"{NS}infDPS")
+    assert _filhos(inf)[_filhos(inf).index("toma") + 1] == "indDest"
+    r1 = etree.fromstring(_dps(APTO, LEIAUTE_NT009).encode()).find(f".//{NS}IBSCBS/{NS}imovel")
+    assert etree.tostring(g.find(f"{NS}imovel")) == etree.tostring(r1)
 
 
 def test_unidade_pelo_cib_e_varias_unidades():

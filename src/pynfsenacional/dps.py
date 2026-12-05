@@ -37,6 +37,7 @@ from .config import (
     LEIAUTE_PRODUCAO,
     LEIAUTES,
     LEIAUTES_NT009,
+    LEIAUTES_R2,
     PTOTTRIB_CHAVES,
     ClienteConfig,
     atividade_sn,
@@ -211,6 +212,7 @@ def montar_dps(
     if leiaute not in LEIAUTES:
         raise ValueError(f"leiaute inválido: {leiaute!r} (use {', '.join(LEIAUTES)}) — §19")
     nt009 = leiaute in LEIAUTES_NT009
+    r2 = leiaute in LEIAUTES_R2               # Release 2 da NT 009 (20261124 e o nt009-sn)
     # O Simples no IBS/CBS (NT 009 §2.4, §8): regApIBSCBSSN e cAtvSN só existem no leiaute
     # `nt009-sn`. Nele o ME/EPP é obrigado aos dois; nos outros, a config pode trazê-los e eles
     # ficam de fora (o esquema não os tem — mandar seria E1235).
@@ -297,6 +299,12 @@ def montar_dps(
         if email:
             _el(toma, "email", email[:80])
 
+    # Release 2 da NT 009 (§19): o indDest sai do grupo IBSCBS e vira campo OBRIGATÓRIO de toda
+    # DPS, logo depois do toma (com ou sem tomador, com ou sem o grupo IBS/CBS). 0 = o destinatário
+    # é o próprio tomador; o 1 exige o grupo dest, que esta lib não monta (o validar() recusa).
+    if r2:
+        _el(inf, "indDest", _ind_dest(s.ibscbs))
+
     # Serviço: local da prestação + código (par cTribNac+cTribMun) + descrição.
     serv = _el(inf, "serv")
     lp = _el(serv, "locPrest")
@@ -314,7 +322,7 @@ def montar_dps(
     nbs = documentos.digitos(s.cNBS)
     if nbs:
         _el(cserv, "cNBS", nbs)
-    # cAtvSN (Anexo VI v1.04.01): depois do cNBS, antes do cIntContrib e do xDescServ.
+    # cAtvSN (Anexo VI v1.04.02): depois do cNBS, antes do cIntContrib e do xDescServ.
     if campos_sn:
         _el(cserv, "cAtvSN", atividade_sn(s.cAtvSN))
     if nt009:
@@ -323,13 +331,34 @@ def montar_dps(
     if comercio_exterior:
         c = exterior.comext(comercio_exterior)
         ce = _el(serv, "comExt")
-        for tag in ("mdPrestacao", "vincPrest", "tpMoeda", "vServMoeda", "mecAFComexP",
-                    "mecAFComexT", "movTempBens"):
-            _el(ce, tag, c[tag])
-        for tag in ("nDI", "nRE"):
-            if c[tag]:
+        if r2:
+            # Release 2 (§22): mdPrestacao → vincPrest → tpMoeda → nFatura? → vFatura? →
+            # mecAFComexP → mecAFComexT → movTempBens → nDUIMP? → nDUE? → mdic → nContCambio?.
+            # O vServMoeda não existe mais: se veio, fica de fora (e vai ao log).
+            if c["vServMoeda"]:
+                _log.info("o leiaute %s não tem o vServMoeda (valor na moeda estrangeira) — "
+                          "fica fora desta DPS (§22)", leiaute)
+            for tag in ("mdPrestacao", "vincPrest", "tpMoeda"):
                 _el(ce, tag, c[tag])
-        _el(ce, "mdic", c["mdic"])
+            for tag in ("nFatura", "vFatura"):
+                if c[tag]:
+                    _el(ce, tag, c[tag])
+            for tag in ("mecAFComexP", "mecAFComexT", "movTempBens"):
+                _el(ce, tag, c[tag])
+            for tag in ("nDUIMP", "nDUE"):
+                if c[tag]:
+                    _el(ce, tag, c[tag])
+            _el(ce, "mdic", c["mdic"])
+            if c["nContCambio"]:
+                _el(ce, "nContCambio", c["nContCambio"])
+        else:
+            for tag in ("mdPrestacao", "vincPrest", "tpMoeda", "vServMoeda", "mecAFComexP",
+                        "mecAFComexT", "movTempBens"):
+                _el(ce, tag, c[tag])
+            for tag in ("nDI", "nRE"):
+                if c[tag]:
+                    _el(ce, tag, c[tag])
+            _el(ce, "mdic", c["mdic"])
     # atvEvento (0-1), depois de comExt/obra (obra não emitimos) e antes do infoCompl. Obrigatório
     # no item 12 (E0390); o local é UM dos dois — idAtvEvt OU end (TCEnderecoSimples).
     ev = s.evento or {}
@@ -418,7 +447,8 @@ def montar_dps(
 
 
 def _montar_imovel(g: etree._Element, im: _imovel.Imovel, nt009: bool) -> None:
-    """IBSCBS/imovel (§23), entre o indDest (e o dest, não coberto) e os valores.
+    """IBSCBS/imovel (§23), entre o indDest (e o dest, não coberto) e os valores — no Release 2,
+    em que o indDest sobe para o infDPS, entre o cIndOp (e tpOper/gRefNFSe/tpEnteGov) e os valores.
 
     NT 009 (TCRTCInfoImovel): cMun → gLocacao?(pCopropriedade → vTotOper → dVencOrig?) →
     gUnidImob*(inscImobFisc? → cCIB | end(CEP → xLgr → nro → xCpl? → xBairro?) →
@@ -484,6 +514,12 @@ def _dec2(valor: Any, nome: str) -> str:
     return f"{v:.2f}"
 
 
+def _ind_dest(ibs: Any) -> str:
+    """indDest: 0 = o destinatário é o próprio tomador (o único que esta lib emite; o 1, que exige
+    o grupo dest, o validar() recusa). Lido do servico.ibscbs, onde a config o guarda."""
+    return str((ibs if isinstance(ibs, dict) else {}).get("indDest", "0")).strip() or "0"
+
+
 def _fin_nfse(ibs: dict[str, Any]) -> str:
     """finNFSe: 0 = NFS-e regular. As notas de ajuste (1 crédito, 2 débito) o validar() recusa."""
     return str((ibs or {}).get("finNFSe", "0")).strip() or "0"
@@ -498,7 +534,8 @@ def _montar_ibscbs(
 
     Leiaute de produção: finNFSe → indFinal? → cIndOp → indDest → valores/trib/gIBSCBS(CST →
     cClassTrib). NT 009 (§19): o finNFSe sai daqui (vai para o infDPS) e o CST e o cClassTrib
-    sobem para valores/trib — o gIBSCBS fica só para crédito presumido, regular e diferimento."""
+    sobem para valores/trib — o gIBSCBS fica só para crédito presumido, regular e diferimento.
+    Release 2 (20261124): o indDest também sai daqui (vai para o infDPS, depois do toma)."""
     def obrig(chave: str) -> str:
         v = str(ibs.get(chave) or "").strip()
         if not v:
@@ -512,7 +549,8 @@ def _montar_ibscbs(
     if ibs.get("indFinal") is not None and str(ibs["indFinal"]).strip():
         _el(g, "indFinal", str(ibs["indFinal"]).strip())
     _el(g, "cIndOp", obrig("cIndOp"))
-    _el(g, "indDest", str(ibs.get("indDest", "0")).strip())
+    if leiaute not in LEIAUTES_R2:        # no Release 2 ele está no infDPS (§19)
+        _el(g, "indDest", str(ibs.get("indDest", "0")).strip())
     if imovel is not None:
         _montar_imovel(g, imovel, nt009)
     trib = _el(_el(g, "valores"), "trib")

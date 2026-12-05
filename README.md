@@ -32,10 +32,12 @@ robô de navegador nem da API de PDF do governo.
 > byte, e a lib escolhe sozinha pelo ambiente. Detalhes em
 > [`docs/conhecimento-fiscal.md` §19](docs/conhecimento-fiscal.md).
 >
-> 🔀 **Pronta para 01/12/2026 (v1.9.0).** Os releases 1 a 3 da NT 009 estão anunciados para a
-> produção nessa data. Se o SEFIN trocar de pacote, a lib percebe a recusa de esquema e manda a mesma
-> DPS no leiaute novo, uma vez só e sem duplicar nota. A 1.9.0 traz também a **locação de imóvel**
-> no IBS/CBS (redutor social, IPTU, condomínio) e o **tomador no exterior**.
+> 🔀 **NT 009 em produção em 07/12/2026, em endpoints novos (v1.02).** Os endpoints de hoje (v1.01)
+> seguem no pacote de 09/02/2026 durante a transição; a homologação já aplica o Release 2
+> (pacote de 24/11/2026), que é o padrão da lib nela. Se o SEFIN de um ambiente trocar de pacote, a
+> lib percebe a recusa de esquema e manda a mesma DPS no leiaute certo, uma vez só e sem duplicar
+> nota. A 1.9.0 trouxe a **locação de imóvel** no IBS/CBS (redutor social, IPTU, condomínio) e o
+> **tomador no exterior**.
 
 ---
 
@@ -253,8 +255,8 @@ Cada prestador é descrito por um **JSON puro**. Comece copiando o exemplo anota
     // "cAtvSN": "07"                   //   atividade do Simples (ME/EPP, NT 009 — §8); vai
                                         //   na DPS só no leiaute "nt009-sn"
   }
-  // "leiaute": "20261020"              //   pacote do XSD (§19). Vazio = o do ambiente:
-                                        //   homologação 20261020 (NT 009), produção 20260209;
+  // "leiaute": "20261124"              //   pacote do XSD (§19). Vazio = o do ambiente:
+                                        //   homologação 20261124 (NT 009), produção 20260209;
                                         //   "nt009-sn" = NT 009 com o Simples (§8), só forçado
 }
 ```
@@ -326,11 +328,12 @@ config (JSON)  →  montar DPS (XML)  →  assinar (XMLDSIG)  →  gzip+base64 �
 - ✅ **Regime Regular** (Não Optante — Lucro Presumido/Real): `pTotTrib`, `tpRetPisCofins`, Item da NBS
   e o **grupo IBS/CBS** (classificação: `cIndOp`, `CST`, `cClassTrib`) — v1.1.0
 - ✅ **ISS retido pelo tomador** (`tpRetISSQN=2`), com a recusa local de E0204/E0237 — v1.1.0
-- ✅ **NT 009 — os dois leiautes do XSD** (produção 09/02/2026 e NT 009 de 20/10/2026, que a
-  homologação já aplica), escolhidos pelo ambiente; o grupo IBS/CBS do **Simples** autorizado em
+- ✅ **NT 009 — os leiautes do XSD** (produção 09/02/2026; NT 009 Release 1 de 20/10/2026 e
+  Release 2 de 24/11/2026, que a homologação aplica), escolhidos pelo ambiente; o grupo IBS/CBS do **Simples** autorizado em
   homologação — v1.3.0, em testes até a produção virar
 - ✅ Os campos do Simples da NT 009 (`regApIBSCBSSN`, `cAtvSN`), com as regras de negócio do
   Anexo VI — no leiaute `nt009-sn`, só por config, até o pacote oficial de esquemas os trazer
+  (Release 4, anunciado para 24/12/2026)
   (o grupo IBS/CBS do Simples é obrigatório a partir de 01/01/2027, Ato Conjunto RFB/CGIBS
   nº 4/2026 e nº 7/2026)
 - ⏳ Optante pendente (`opSimpNac=4`) e os casos ainda não cobertos do grupo: destinatário ≠
@@ -339,8 +342,8 @@ config (JSON)  →  montar DPS (XML)  →  assinar (XMLDSIG)  →  gzip+base64 �
   `cPaisResult`) — v1.9.0
 - ✅ **Locação de imóvel no IBS/CBS** (`IBSCBS/imovel`: unidades por CIB ou endereço, redutor
   social e ajustes da base, regras do Anexo I) — autorizada em homologação, v1.9.0
-- ✅ **Virada automática de leiaute** (E1235 citando o `finNFSe` → a mesma DPS no outro pacote),
-  para a NT 009 em produção a partir de 01/12/2026 — v1.9.0
+- ✅ **Virada automática de leiaute** (E1235 citando o `finNFSe` → a mesma DPS no outro pacote) —
+  v1.9.0; o `indDest` do Release 2 e o leiaute de 24/11/2026 na homologação, na próxima versão
 - ⏳ Descontos da locação (`vDescIncondTot`/`vDescCondTot`)
 - ✅ **Cancelamento** (e101101 direto / e101103 análise fiscal), **consulta pela chave** e
   **distribuição DF-e** por NSU; valor em `Decimal`; certificado do servidor conferido — v1.2.0

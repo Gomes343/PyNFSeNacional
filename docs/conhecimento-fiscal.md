@@ -316,6 +316,11 @@ Ordem do XSD (`TCRTCInfoIBSCBS`), depois de `<valores>`, como último filho do `
 </IBSCBS>
 ```
 
+Esse é o grupo do leiaute de **produção**. Na NT 009 o `finNFSe` sobe para o `infDPS` e o
+`CST`/`cClassTrib` sobem para `valores/trib`; no **Release 2** (pacote de 24/11/2026) também o
+`indDest` sai do grupo e vira obrigatório no `infDPS`, logo depois do `toma`, em **toda** DPS
+(§19).
+
 O portal do governo (EmissorWeb), para o caso comum (destinatário = adquirente, compra **não**
 governamental), emite exatamente esse mínimo: `finNFSe 0`, `indFinal 0`, `cIndOp`, `indDest 0` e
 `gIBSCBS` com `CST` + `cClassTrib`. É o que este montador reproduz.
@@ -363,17 +368,18 @@ da config.
 
 ### O Simples no IBS/CBS: `regApIBSCBSSN` e `cAtvSN` (NT 009 §2.4, leiaute `nt009-sn`)
 
-A NT 009 (v1.01, 11/09/2026; leiaute no Anexo VI v1.04.01) criou dois campos para o optante do
-Simples. **Nenhum pacote de esquemas os publicou até 17/11/2026** — nem o de produção (09/02) nem
-o da produção restrita (20/10): mandá-los hoje é E1235. Por isso a lib os emite só no leiaute
-**`nt009-sn`**, que **nenhum ambiente aplica sozinho** e entra quando a config o força
-(`"leiaute": "nt009-sn"`). Quando o pacote oficial sair, o leiaute ganha a data dele e passa a ser
-o do ambiente que o aplicar.
+A NT 009 (v1.01, 11/09/2026; leiaute no Anexo VI v1.04.01, hoje v1.04.02) criou dois campos para o
+optante do Simples. **Nenhum pacote de esquemas os publicou até 05/12/2026** — nem o de produção
+(09/02) nem os da produção restrita (20/10 e 24/11): mandá-los hoje é E1235. O cronograma oficial os
+põe no **Release 4, em 24/12/2026** (produção restrita e produção). Por isso a lib os emite só no
+leiaute **`nt009-sn`** — o pacote do Release 2 (24/11) mais os dois campos, **não oficial** —, que
+**nenhum ambiente aplica sozinho** e entra quando a config o força (`"leiaute": "nt009-sn"`). Quando
+o pacote oficial sair, o leiaute ganha a data dele e passa a ser o do ambiente que o aplicar.
 
 | Campo | Onde | Domínio | Linha do Anexo VI |
 |---|---|---|---|
-| `regApIBSCBSSN` | `prest/regTrib`, depois do `regApTribSN` | 1 = IBS e CBS pelo SN · 2 = CBS pelo SN e IBS pelo regime regular (quem passou do sublimite) · 3 = os dois pelo regime regular | 153 |
-| `cAtvSN` | `serv/cServ`, depois do `cNBS` e antes do `cIntContrib` | 07 a 14 e 90 (a numeração da LC 123, só o que cabe numa NFS-e) | 231 |
+| `regApIBSCBSSN` | `prest/regTrib`, depois do `regApTribSN` e antes do `regEspTrib` | 1 = IBS e CBS pelo SN · 2 = CBS pelo SN e IBS pelo regime regular (quem passou do sublimite) · 3 = os dois pelo regime regular | 153 (v1.04.01) · 157 (v1.04.02) |
+| `cAtvSN` | `serv/cServ`, depois do `cNBS` e antes do `cIntContrib` (e do `xDescServ`) | 07 a 14 e 90 (a numeração da LC 123, só o que cabe numa NFS-e) | 231 (v1.04.01) · 235 (v1.04.02) |
 
 Na config: `prestador.regime.regApIBSCBSSN` (inteiro) e `servico.cAtvSN` (texto; `"7"` sai `07`).
 
@@ -391,7 +397,7 @@ As regras de negócio (Anexo VI, aba RN DPS_NFS-e):
 **Config preparada antes da virada:** nos leiautes de hoje os dois campos ficam de fora da DPS,
 byte a byte — dá para gravá-los já e só trocar o leiaute no dia (`tests/test_simples_ibscbs.py`).
 Se o leiaute for forçado num ambiente que ainda não o tem, o E1235 cita um dos dois e a lib diz
-para voltar ao `20261020`.
+para voltar ao `20261124`.
 
 O **optante pendente** (`opSimpNac=4`) ainda não é coberto: o validador o recusa.
 
@@ -773,23 +779,41 @@ CNPJ: as notas que ele **emitiu**, as que **recebeu** como tomador e os **evento
 - **Certificado do servidor:** o ADN é sempre conferido, mesmo para o prestador de município com
   endpoint próprio sem conferência (§1).
 
-## 19. ★ Os dois leiautes do XSD: produção (09/02/2026) × NT 009 (20/10/2026)
+## 19. ★ Os leiautes do XSD: produção (09/02/2026) × NT 009 (Release 1: 20/10/2026 · Release 2: 24/11/2026)
 
-Os dois pacotes oficiais de esquemas têm a **mesma** `versao="1.01"` — o atributo não diz qual
-vale. Quem diz é o **ambiente**: a produção aplica o pacote de 09/02/2026 (`nfse-esquemas_xsd-v1-01-
-20260209.zip`); a produção restrita (homologação) aplica, desde 31/10/2026, o de 20/10/2026
-(`esquemas_prod_restrita_20261020.zip`, que implementa parte da **NT 009**). Uma DPS que passa num
-é **E1235** no outro.
+Os pacotes oficiais de esquemas da DPS têm a **mesma** `versao="1.01"` — o atributo não diz qual
+vale. Quem diz é o **ambiente** (e o endpoint):
 
-A lib escolhe pelo ambiente — homologação no `20261020`, produção no `20260209` — e a config pode
-forçar (`"leiaute": "20261020"`).
+| Pacote | Leiaute na lib | Onde vale |
+|---|---|---|
+| `nfse-esquemas_xsd-v1-01-20260209.zip` | `20260209` (`LEIAUTE_PRODUCAO`) | produção — os endpoints v1.01, inclusive depois de 07/12/2026 |
+| `esquemas_prod_restrita_20261020.zip` (Release 1 da NT 009) | `20261020` (`LEIAUTE_NT009`) | produção restrita de 31/10 a 24/11/2026; hoje, nenhum ambiente |
+| `esquemas-xsd-producao-restrita-20261124.zip` (Release 2 da NT 009) | `20261124` (`LEIAUTE_NT009_R2`) | produção restrita (homologação), desde 24/11/2026 |
 
-**A virada é automática (desde a 1.9.0).** O portal anunciou (29/10/2026) os releases 1 a 3 da NT 009
-em produção para **01/12/2026**. No dia em que o SEFIN trocar de pacote, a DPS no leiaute antigo volta
-**E1235 citando o `finNFSe`** (as duas mensagens, uma por sentido, estão em
-`config.leiaute_recusado`). O `Emissor.emitir` então manda **a mesma DPS** (mesmo nDPS, mesmo Id) de
-novo, no outro leiaute, **uma vez só**:
+Uma DPS que passa num é **E1235** nos outros. A lib escolhe pelo ambiente — homologação no
+`20261124`, produção no `20260209` — e a config pode forçar (`"leiaute": "20261124"`). O
+`20261020` segue aceito (por config, ou gravado por uma virada antiga), mas nenhum ambiente o
+aplica mais.
 
+**O cronograma real (aviso do portal de 04/12/2026).** Os Releases 1, 2 e 3 da NT 009 entram em
+produção em **07/12/2026** — não em 01/12, como o portal anunciara em 29/10 —, e entram em
+**endpoints NOVOS** da Sefin Nacional e do ADN, com os leiautes da **versão 1.02** (as URLs só
+saem no portal em 07/12). Os endpoints de hoje (v1.01) **continuam** no pacote de 09/02/2026
+durante a transição, com descontinuação ainda sem data; a recomendação é adequar-se até
+01/01/2027. O Release 3 entra também na produção restrita em 07/12. Os campos do Simples (§8:
+`regApIBSCBSSN`, `cAtvSN`, `opSimpNac=4`, `gTribSN`) só vêm no **Release 4, em 24/12/2026**.
+Consequência para a lib: na produção v1.01 nada troca de pacote em 07/12; a v1.02 é um leiaute
+novo, num endpoint novo, que entra aqui quando o pacote e as URLs saírem.
+
+**A virada é automática (desde a 1.9.0).** No dia em que o SEFIN de um ambiente trocar de pacote,
+a DPS no leiaute antigo volta **E1235 citando o `finNFSe` ou o `indDest`** (as mensagens estão em
+`config.leiaute_recusado`). O `Emissor.emitir` então manda **a mesma DPS** (mesmo nDPS, mesmo Id)
+de novo, no leiaute que `config.outro_leiaute` tira da recusa, **uma vez só**:
+
+- da produção, vai ao da homologação de hoje (`20261124`);
+- de um da NT 009 com a recusa citando o `finNFSe`, volta à produção;
+- de um da NT 009 com a recusa citando **só** o `indDest` (o `finNFSe` passou: o SEFIN aplica a
+  NT 009, mas o outro release), vai ao outro release — é o caso de quem gravou o `20261020`;
 - recusa de esquema não cria nota, então o reenvio não duplica nada; resposta que não veio (rede)
   **nunca** vira, porque ali a nota pode ter nascido;
 - se o esquema passou (autorizada, ou recusada por regra de negócio), o leiaute vale a partir daí e
@@ -797,39 +821,50 @@ novo, no outro leiaute, **uma vez só**:
 - vale nos dois sentidos (se o governo recuar, a lib volta junto);
 - leiaute **forçado** na config não vira: a mensagem só ganha a dica de qual configurar.
 
-Depois que a produção confirmar o pacote novo, o padrão do ambiente troca no código e o arquivo
-gravado deixa de importar.
-
 O que muda na DPS que esta lib monta (o resto do pacote não toca nela):
 
-| | produção (20260209) | NT 009 (20261020) |
-|---|---|---|
-| `finNFSe` | dentro do `IBSCBS`, só quando há o grupo | no `infDPS`, entre `cMotivoEmisTI` e `chNFSeRej` — **obrigatório em toda DPS** |
-| `xDescServ` | depois do `cTribMun` | o último do `cServ`, depois do `cNBS`/`cIntContrib` |
-| `CST` + `cClassTrib` | em `IBSCBS/valores/trib/gIBSCBS` | em `IBSCBS/valores/trib`; o `gIBSCBS` fica só para crédito presumido, tributação regular e diferimento |
-| `cIndOp` | obrigatório no grupo | opcional no esquema (a lib segue exigindo; o Anexo VIII o dá por item) |
-| CNPJ | `[0-9]{14}` | alfanumérico `[0-9A-Z]{14}` |
+| | produção (20260209) | NT 009 Release 1 (20261020) | NT 009 Release 2 (20261124) |
+|---|---|---|---|
+| `finNFSe` | dentro do `IBSCBS`, só quando há o grupo | no `infDPS`, entre `cMotivoEmisTI` e `chNFSeRej` — **obrigatório em toda DPS** | igual ao Release 1 |
+| `indDest` | dentro do `IBSCBS`, depois do `cIndOp` | igual à produção | no `infDPS`, entre `toma` e `interm` (com o `dest?` logo depois) — **obrigatório em toda DPS**, com ou sem o grupo IBS/CBS; sai do `IBSCBS` |
+| `xDescServ` | depois do `cTribMun` | o último do `cServ`, depois do `cNBS`/`cIntContrib` | igual ao Release 1 |
+| `CST` + `cClassTrib` | em `IBSCBS/valores/trib/gIBSCBS` | em `IBSCBS/valores/trib`; o `gIBSCBS` fica só para crédito presumido, tributação regular e diferimento | igual ao Release 1 |
+| `cIndOp` | obrigatório no grupo | opcional no esquema (a lib segue exigindo; o Anexo VIII o dá por item) | igual ao Release 1 |
+| `serv/comExt` | `vServMoeda` obrigatório; `nDI?`/`nRE?`; modos 0–4 | igual à produção | sem `vServMoeda`; `nFatura?`/`vFatura?` depois do `tpMoeda`; `nDUIMP?`/`nDUE?` no lugar de `nDI`/`nRE`; `nContCambio?` depois do `mdic`; modo **5** (consumo concomitante) — §22 |
+| CNPJ | `[0-9]{14}` | alfanumérico `[0-9A-Z]{14}` | igual ao Release 1 |
 
-O resto da NT 009 que o pacote de 20/10 **ainda não tem** (conferido no XSD): `regApIBSCBSSN` e
-`cAtvSN` (regime de apuração do IBS/CBS e atividade do Simples), `opSimpNac=4` (optante pendente),
-`gIBSCBSAjuste` e os tipos das notas de ajuste, `indDest` no `infDPS`, e na NFS-e o `gTribSN` e o
+O pacote de 24/11 traz ainda o que esta lib não monta: o grupo `condominios` (99.05, item do
+Release 3 que já veio no esquema) no `IBSCBS`, o
+`cMun` no `atvEvento` (12.13 e 17.10), o `vAjusteBCIBSCBSComExt` nos valores e, só na NFS-e, o
+`verCalcIBSCBS`. A chave da NFS-e **não** muda no 20261124 (o código aleatório de 9 dígitos
+segue): a troca para série (5) + código alfanumérico (4) é da v1.02 (NT 009 §2.17, Release 3) — a
+lib já trata
+a chave como `[0-9A-Z]{50}` e lê número e emitente nas mesmas posições (`chave.py`).
+
+O resto da NT 009 que os pacotes de 20/10 e 24/11 **ainda não têm** (conferido no XSD):
+`regApIBSCBSSN` e `cAtvSN` (regime de apuração do IBS/CBS e atividade do Simples), `opSimpNac=4`
+(optante pendente), `gIBSCBSAjuste` e os tipos das notas de ajuste, e na NFS-e o `gTribSN` e o
 `vReceitaBrutaSN`. Quando chegarem num pacote novo, entram aqui antes do código.
 
 O `regApIBSCBSSN` e o `cAtvSN` já estão na lib, no leiaute **`nt009-sn`** (só por config; §8). O
-esquema que a suíte usa para ele (`tests/xsd/nt009-sn/`) **não é oficial**: é o de 20/10 com os
-dois elementos nas posições do Anexo VI, para provar a ordem — ver o README de lá.
+esquema que a suíte usa para ele (`tests/xsd/nt009-sn/`) **não é oficial**: é o pacote OFICIAL de
+24/11 (Release 2) com os dois elementos nas posições do Anexo VI v1.04.02, para provar a ordem — ver
+o README de lá. A DPS do `nt009-sn` é, portanto, a do Release 2 (com o `indDest` no `infDPS`) mais
+os dois campos. Só vira leiaute de verdade com o pacote do Release 4.
 
-**Eventos e DF-e não mudaram** entre os pacotes (`pedRegEvento`, `evento`, `tiposEventos` iguais):
-o cancelamento da §16 vale nos dois.
+**Eventos e DF-e não mudaram** entre os pacotes de 09/02 e 20/10 (`pedRegEvento`, `evento`,
+`tiposEventos` iguais): o cancelamento da §16 vale nos dois.
 
 > **Defeito no esquema de PRODUÇÃO:** o padrão da série (`TSSerieDPS`) vem como
 > `^0{0,4}\d{1,5}$`. Em XSD, `^` e `$` são caracteres literais, então num validador estrito
 > (libxml2/lxml) **nenhuma** série passa — o SEFIN aceita, logo trata os dois como âncoras. Quem
-> valida a DPS localmente contra esse pacote precisa tirar os dois caracteres; o pacote da NT 009
-> já corrigiu. Os esquemas que a suíte usa estão em `tests/xsd/` (com esse único ajuste anotado).
+> valida a DPS localmente contra esse pacote precisa tirar os dois caracteres; os pacotes da NT 009
+> já corrigiram. Os esquemas que a suíte usa estão em `tests/xsd/` (com esse único ajuste anotado).
 
-**Validado ao vivo em homologação (31/10/2026)**, ME/EPP do Rio de Janeiro: a DPS sem o grupo
-IBS/CBS autorizada no leiaute novo (o E1235 sumiu), e com o grupo também (§8). As duas canceladas.
+**Validado ao vivo em homologação (31/10/2026)**, ME/EPP do Rio de Janeiro, no Release 1: a DPS sem
+o grupo IBS/CBS autorizada no leiaute novo (o E1235 sumiu), e com o grupo também (§8). As duas
+canceladas. O Release 2 (05/12/2026) está provado **contra o XSD oficial** (toda variante da suíte,
+inclusive locação e exportação), ainda **sem** emissão ao vivo na homologação.
 
 ## 20. Atividade/Evento (`atvEvento`) — obrigatório no item 12 da lista
 
@@ -903,8 +938,36 @@ EUA, 978 euro) → `vServMoeda` → `mecAFComexP` (01 nenhum; 00 é **E0341**) �
 **E0343**) → `movTempBens` (1 não; 0 é **E0345**; 1 proíbe `nDI`/`nRE` — **E0354**; 2 exige `nDI` —
 **E0352**; 3 exige `nRE` — **E0356**) → `nDI?` → `nRE?` → `mdic` (0 não enviar). O Emissor Web usa
 vínculo 0, mecanismos 01, bens 1 e MDIC 0 — são os padrões da lib.
-⚠️ Na NT 009 o `nDI` vira `nDUIMP` e o `nRE`, `nDUE`, e entram `nFatura`/`vFatura`/`nContCambio`
-(opcionais). A lib monta o de hoje; com `mov_temp_bens=1` (o caso do serviço) não há diferença.
+**No Release 2 da NT 009 (pacote de 24/11/2026, leiaute `20261124`) o `comExt` é outro** (NT 009
+item 2.12, conferido no XSD):
+
+```
+comExt
+  mdPrestacao   1    1–4 como antes e 5 = consumo CONCOMITANTE no Brasil e no exterior (o vServ
+                     leva só a parcela exportada; a parcela consumida no país sai em NFS-e regular)
+  vincPrest     1
+  tpMoeda       1    código BACEN vigente na competência
+  nFatura       0-1  nº da fatura/documento da transação, 1–20 dígitos (Decreto 12.955/2026,
+                     art. 74 § 1º — só quando exigido; aguarda ato conjunto RFB/CGIBS)
+  vFatura       0-1  valor total da fatura, na moeda do tpMoeda
+  mecAFComexP   1
+  mecAFComexT   1
+  movTempBens   1    1 não · 2 DUIMP · 3 DU-E
+  nDUIMP        0-1  15 posições (no lugar do nDI)
+  nDUE          0-1  14 posições (no lugar do nRE)
+  mdic          1
+  nContCambio   0-1  nº do contrato de câmbio/comprovante do pagamento, 1–20 dígitos
+```
+
+O **`vServMoeda` não existe mais** no esquema, e o Anexo I da produção restrita de 24/11 confirma
+(as RN E0352/E0356 passam a falar do `nDUIMP`/`nDUE`). A planilha do Anexo VI que acompanha a NT 009
+v1.02 o lista de novo, opcional, depois do `vFatura`: conferir no pacote da v1.02 (07/12). Na lib, no
+leiaute do Release 2: o `valor_moeda` deixa de ser obrigatório e, se vier, fica fora da DPS com um
+aviso no log; entram `numero_fatura`, `valor_fatura`, `numero_duimp`, `numero_due` e
+`numero_contrato_cambio` e o modo 5. Nos leiautes de antes esses campos (e o modo 5) são
+**recusados** pelo `validar_comercio_exterior` em vez de sumirem calados, e no Release 2 o
+`numero_di`/`numero_re` também. Com `mov_temp_bens=1` (o caso do serviço) e sem os opcionais, a
+única diferença é o `vServMoeda` que sai.
 
 **A exportação (`tribMun`)** — `tribISSQN=3` e, logo depois, `cPaisResult` (ISO2), o país onde o
 resultado se verifica. Com a prestação no Brasil e a incidência no estabelecimento do prestador, o
@@ -920,7 +983,7 @@ monta). Exportação não tem ISS retido.
 "pais_resultado"?}` em `Emissor.emitir`/`montar_dps` (o país do resultado cai no do endereço do
 tomador quando não vem). `tributos.tribISSQN=3` na config dá a mesma DPS que `exportacao=True`.
 Leitura única em `exterior.py`; a nota achada na SEFIN se compara pelo NIF (`"NIF:<nif>"`), nunca
-contra um CPF/CNPJ de mesmos dígitos. Testes: `tests/test_exterior.py` (os dois XSDs).
+contra um CPF/CNPJ de mesmos dígitos. Testes: `tests/test_exterior.py` (os três XSDs).
 
 
 ---
@@ -929,7 +992,8 @@ contra um CPF/CNPJ de mesmos dígitos. Testes: `tests/test_exterior.py` (os dois
 
 Fontes: XSD da produção restrita 20/10/2026 (`TCRTCInfoImovel`) e Anexo I da produção restrita
 (`ANEXO_I-SEFIN_ADN-DPS_NFSe-SNNFSe-PRODREST-v1.01-20261020`, abas LEIAUTE e RN). Conferido em
-24/11/2026.
+24/11/2026. No pacote de 24/11/2026 (Release 2) o `TCRTCInfoImovel` não mudou — conferido em
+05/12/2026; o que muda é a vizinhança, abaixo.
 
 **A classificação da locação** (tabela de vínculos da calculadora da RFB):
 
@@ -943,7 +1007,9 @@ Fontes: XSD da produção restrita 20/10/2026 (`TCRTCInfoImovel`) e Anexo I da p
 A redução de 70% vem do `cClassTrib`: a DPS não leva percentual nenhum, o SEFIN calcula. Locação de
 imóvel não é serviço da LC 116: sem ISS (`tribISSQN=4`, não incidência).
 
-**O grupo** fica no `IBSCBS`, depois do `indDest` e antes dos `valores`:
+**O grupo** fica no `IBSCBS`, depois do `indDest` e antes dos `valores` — no Release 2, em que o
+`indDest` sobe para o `infDPS` (§19), logo depois do `cIndOp` (e de `tpOper`/`gRefNFSe`/
+`tpEnteGov`, que a lib não monta), e antes de `bensMoveis`/`condominios`/`valores`:
 
 ```
 imovel
@@ -980,14 +1046,15 @@ Os subitens de obra (07.02.01, 07.02.02, 07.04.01, 07.05.01, 07.05.02, 07.06.01,
 **Leiaute de produção (09/02/2026):** o `imovel` é só `inscImobFisc? → cCIB | end` de UM imóvel
 (com o bairro obrigatório no endereço). Locação e ajustes não existem nele: a lib monta a unidade e
 manda ao log o que ficou de fora (2026 não se recolhe). As regras E0932/E0937/E0938 só são
-conferidas no leiaute da NT 009.
+conferidas nos leiautes da NT 009. Os endpoints v1.01 da produção seguem nesse leiaute depois de
+07/12/2026 (§19): a locação completa, na produção, depende dos endpoints novos da v1.02.
 
 **Na lib:** `Emissor.emitir(..., imovel={...})` / `montar_dps(imovel=...)`, com
 `{"codigo_municipio", "locacao": {"copropriedade", "valor_total", "vencimento_original"},
 "unidades": [{"inscricao", "cib" | "endereco", "ajustes": [{"tipo", "valor", "descricao"?}]}]}`.
 Sem `valor_total`, vale o da nota (um locador só). A lib **não calcula o redutor** (R$ 600 por
 unidade, corrigidos pelo IPCA por ato conjunto RFB/CGIBS): o valor vem de quem chama. Leitura e
-regras em `imovel.py`; testes em `tests/test_imovel.py` (os dois XSDs).
+regras em `imovel.py`; testes em `tests/test_imovel.py` (os XSDs oficiais).
 
 **Validado ao vivo em homologação (24/11/2026)**, ME/EPP de São Paulo: aluguel residencial de
 R$ 1.500,00 (99.03.01, NBS 1.1002.10.00, cIndOp 020201, CST 200, cClassTrib 200027), uma unidade

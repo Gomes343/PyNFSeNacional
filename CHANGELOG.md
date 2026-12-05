@@ -5,6 +5,43 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+O **Release 2 da NT 009** vira o leiaute da homologação. A produção restrita aplica desde 24/11/2026
+o pacote `esquemas-xsd-producao-restrita-20261124.zip`, e contra ele toda DPS da lib era E1235. A DPS
+de **produção** não muda um byte (hashes pinados e golden intactos).
+
+**O cronograma real** (portal da NFS-e, 04/12/2026): os Releases 1, 2 e 3 da NT 009 entram em
+produção em **07/12/2026** — não em 01/12, como anunciado em 29/10 e repetido na 1.9.0 —, e em
+**endpoints novos** da Sefin Nacional e do ADN, com os leiautes da **versão 1.02** (as URLs saem no
+portal em 07/12). Os endpoints de hoje (v1.01) seguem no pacote de 09/02/2026 durante a transição.
+Os campos do Simples (NT 009 §2.4) só no **Release 4, em 24/12/2026**.
+
+### Alterado
+- **Homologação no leiaute `20261124` (Release 2) (§19).** `config.LEIAUTE_NT009_R2` é o padrão da
+  homologação; o `20261020` (Release 1) segue aceito por config e pela virada, mas nenhum ambiente o
+  aplica mais. No Release 2 o **`indDest` sai do grupo `IBSCBS` e é obrigatório no `infDPS`**, logo
+  depois do `toma`, em **toda** DPS (com ou sem tomador, com ou sem o grupo IBS/CBS). Novos:
+  `LEIAUTES_R2` e `LEIAUTES_OFICIAIS`.
+- **`comExt` do Release 2 (§22).** Sem o `vServMoeda` (o `valor_moeda` deixa de ser obrigatório e,
+  se vier, fica fora com aviso no log); opcionais novos `numero_fatura`/`valor_fatura`
+  (`nFatura`/`vFatura`), `numero_contrato_cambio` (`nContCambio`) e a DUIMP/DU-E
+  (`numero_duimp`/`numero_due`) no lugar da DI/RE; o modo de prestação **5** (consumo concomitante).
+  `validar_comercio_exterior(..., r2=)` confere pelo leiaute e **recusa** o campo que não existe no
+  leiaute da DPS, em vez de deixá-lo sumir calado. Na produção, nada muda.
+- **A virada de leiaute reconhece o `indDest` (§19).** `leiaute_recusado` aceita o E1235 que cita o
+  `indDest` (Release 1 × Release 2); `outro_leiaute(leiaute, msg)` lê a recusa: da produção vai ao
+  `20261124`; da NT 009 com o `finNFSe`, volta à produção; com só o `indDest`, vai ao outro release
+  (quem gravou o `20261020` numa virada antiga passa ao `20261124`). Continua uma virada só.
+- **Leiaute `nt009-sn` refeito sobre o `20261124`** (`tests/xsd/nt009-sn/` = o pacote oficial de
+  24/11 + `regApIBSCBSSN`/`cAtvSN` nas posições do Anexo VI v1.04.02). Segue **não oficial** até o
+  pacote do Release 4; um teste prova que, tirados os blocos marcados, a pasta é o pacote oficial.
+
+### Documentado
+- `chave.py`: a chave da NT 009 v1.02 (§2.17) troca o código aleatório de 9 dígitos por série da DPS
+  (5) + código alfanumérico (4); as 36 primeiras posições não mudam, e a lib já lê a chave como
+  `[0-9A-Z]{50}` (teste novo).
+- `docs/conhecimento-fiscal.md` §8, §19, §22 e §23 com os três pacotes e o cronograma real;
+  `tests/xsd/README.md` com a origem e o sha256 do pacote de 24/11.
+
 ## [1.9.1] - 2026-11-29
 
 ### Corrigido

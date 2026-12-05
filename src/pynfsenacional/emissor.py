@@ -21,10 +21,11 @@ from . import chave as _chave
 from . import imovel as _imovel
 from .certificado import Certificado
 from .config import (
-    LEIAUTE_NT009,
+    LEIAUTE_NT009_R2,
     LEIAUTE_NT009_SN,
-    LEIAUTE_PRODUCAO,
     LEIAUTES_NT009,
+    LEIAUTES_OFICIAIS,
+    LEIAUTES_R2,
     ClienteConfig,
     ConfigError,
     leiaute_do_ambiente,
@@ -102,20 +103,20 @@ class ResultadoEvento:
 
 
 def _dica_leiaute(msg: str | None, codigo: str | None, leiaute: str) -> str | None:
-    """E1235 que cita o `finNFSe` é o SEFIN aplicando o OUTRO pacote do XSD (§19) — o sinal de
-    que a produção virou de leiaute antes da lib. A dica diz qual configurar; o `[E1235]` fica
-    na frente, porque é por ele que quem chama classifica o erro."""
+    """E1235 que cita o `finNFSe` ou o `indDest` é o SEFIN aplicando OUTRO pacote do XSD (§19) —
+    o sinal de que o ambiente virou de leiaute antes da lib. A dica diz qual configurar; o
+    `[E1235]` fica na frente, porque é por ele que quem chama classifica o erro."""
     if codigo != "E1235" or not msg:
         return msg
     # O leiaute nt009-sn (§8) leva regApIBSCBSSN/cAtvSN: num SEFIN cujo esquema ainda não os tem,
     # o E1235 cita um dos dois — a config forçou o leiaute antes de o ambiente aplicá-lo.
     if leiaute == LEIAUTE_NT009_SN and ("regApIBSCBSSN" in msg or "cAtvSN" in msg):
         return (f"{msg} — o SEFIN deste ambiente ainda não aplica os campos do Simples da NT 009 "
-                f"(leiaute {LEIAUTE_NT009_SN}). Configure \"leiaute\": \"{LEIAUTE_NT009}\" até o "
-                f"pacote de esquemas com eles entrar no ar (docs §8)")
-    if "finNFSe" not in msg:
+                f"(leiaute {LEIAUTE_NT009_SN}). Configure \"leiaute\": \"{LEIAUTE_NT009_R2}\" "
+                f"até o pacote de esquemas com eles entrar no ar (docs §8)")
+    if not leiaute_recusado(codigo, msg):
         return msg
-    outro = LEIAUTE_PRODUCAO if leiaute in LEIAUTES_NT009 else LEIAUTE_NT009
+    outro = outro_leiaute(leiaute, msg)
     return (f"{msg} — o SEFIN deste ambiente parece aplicar o leiaute {outro} do XSD; a DPS foi no "
             f"{leiaute}. Configure \"leiaute\": \"{outro}\" (docs §19)")
 
@@ -192,7 +193,7 @@ class Emissor:
                      + validar_retencao(self.cfg, tomador)    # E0204/E0237 (§15)
                      + exterior.validar_comercio_exterior(     # §22
                          comercio_exterior, tomador, self.cfg.servico.tributos,
-                         self.cfg.servico.cNBS)
+                         self.cfg.servico.cNBS, r2=self._leiaute() in LEIAUTES_R2)
                      + _imovel.validar_imovel(                 # §23
                          imovel, self.cfg.servico, valor,
                          nt009=self._leiaute() in LEIAUTES_NT009))
@@ -249,12 +250,14 @@ class Emissor:
         resp = enviar(leiaute)
         # A VIRADA DE LEIAUTE (§19): o SEFIN trocou de pacote do XSD antes da lib. A recusa de
         # esquema não cria nota, então a mesma DPS (mesmo nDPS, mesmo Id) vai de novo no outro
-        # leiaute — uma vez só. Leiaute forçado na config não vira: quem forçou decide.
+        # leiaute (`outro_leiaute`, que lê a recusa) — uma vez só. Leiaute forçado na config não
+        # vira: quem forçou decide.
         if not resp.ok and not self.cfg.leiaute and leiaute_recusado(resp.erro_codigo,
                                                                      resp.erro_msg):
-            outro = outro_leiaute(leiaute)
+            outro = outro_leiaute(leiaute, resp.erro_msg)
             logger.warning("idDps=%s: o SEFIN de %s recusou o leiaute %s (E1235 citando o "
-                           "finNFSe) — reenviando no %s", idd, self.ambiente, leiaute, outro)
+                           "finNFSe/indDest) — reenviando no %s", idd, self.ambiente, leiaute,
+                           outro)
             segunda = enviar(outro)
             if segunda.ok or not leiaute_recusado(segunda.erro_codigo, segunda.erro_msg):
                 # O esquema passou (mesmo que uma regra de negócio recuse a nota): é ele que o
@@ -422,7 +425,7 @@ class Emissor:
             visto = self._leiaute_path().read_text(encoding="utf-8").strip()
         except OSError:
             visto = ""
-        if visto in (LEIAUTE_PRODUCAO, LEIAUTE_NT009):
+        if visto in LEIAUTES_OFICIAIS:
             return visto
         return leiaute_do_ambiente(self.ambiente)
 

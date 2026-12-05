@@ -7,7 +7,9 @@ Três peças da DPS, todas opcionais e aditivas (sem elas a DPS sai idêntica à
     O endereço vira ``end/endExt`` (país ISO, código postal, cidade, estado/província/região),
     seguido de logradouro, número, complemento e bairro — o mesmo ``TCEndereco`` do nacional.
   • ``serv/comExt``: modo de prestação, vínculo, moeda (código BACEN) e o valor nela, os
-    mecanismos de fomento, a movimentação temporária de bens e o envio ao MDIC.
+    mecanismos de fomento, a movimentação temporária de bens e o envio ao MDIC. No Release 2 da
+    NT 009 (leiaute 20261124) o grupo muda: sai o valor na moeda, entram a fatura e o contrato de
+    câmbio (opcionais) e a DUIMP/DU-E no lugar da DI/RE (§22).
   • ``tribMun``: a EXPORTAÇÃO de serviço é ``tribISSQN=3`` com o país onde o resultado se
     verifica em ``cPaisResult`` (logo depois do ``tribISSQN``).
 
@@ -35,6 +37,18 @@ PADRAO_COMEXT = {"vinculo": "0", "mec_prestador": "01", "mec_tomador": "01",
 
 _PAIS = re.compile(r"[A-Z]{2}")
 _MOEDA = re.compile(r"[0-9]{3}")
+_NUM20 = re.compile(r"[0-9]{1,20}")          # TSNumFatura / TSNumContCambio (Release 2)
+
+#: Modo de prestação (TSModoPrestacao). O 0 é só do compartilhamento município → ADN (E0333);
+#: o 5 (consumo concomitante no Brasil e no exterior) só existe no Release 2 da NT 009.
+MODOS_PRESTACAO = {"1": "Transfronteiriço", "2": "Consumo no Brasil",
+                   "3": "Movimento temporário de PF", "4": "Consumo no Exterior"}
+MODO_CONCOMITANTE = "5"
+
+#: Os campos do comExt que só existem num dos leiautes (§22), com a chave de config de cada um.
+_SO_ANTES_DO_R2 = {"nDI": "numero_di", "nRE": "numero_re"}
+_SO_NO_R2 = {"nFatura": "numero_fatura", "vFatura": "valor_fatura", "nDUIMP": "numero_duimp",
+             "nDUE": "numero_due", "nContCambio": "numero_contrato_cambio"}
 
 
 def _txt(d: dict[str, Any], *chaves: str) -> str:
@@ -134,9 +148,16 @@ def comext(comercio_exterior: dict[str, Any]) -> dict[str, str]:
         "nDI": _txt(ce, "numero_di", "nDI"),
         "nRE": _txt(ce, "numero_re", "nRE"),
         "mdic": _txt(ce, "mdic"),
+        # Só no Release 2 da NT 009 (§22). Todos opcionais no esquema.
+        "nFatura": _txt(ce, "numero_fatura", "nFatura"),
+        "vFatura": _txt(ce, "valor_fatura", "vFatura"),
+        "nDUIMP": _txt(ce, "numero_duimp", "nDUIMP"),
+        "nDUE": _txt(ce, "numero_due", "nDUE"),
+        "nContCambio": _txt(ce, "numero_contrato_cambio", "nContCambio"),
     }
-    if campos["vServMoeda"]:
-        campos["vServMoeda"] = _dec2(campos["vServMoeda"]) or campos["vServMoeda"]
+    for campo in ("vServMoeda", "vFatura"):
+        if campos[campo]:
+            campos[campo] = _dec2(campos[campo]) or campos[campo]
     return campos
 
 
@@ -184,9 +205,11 @@ def validar_tomador_exterior(tomador: dict[str, Any] | None) -> list[str]:
 def validar_comercio_exterior(comercio_exterior: dict[str, Any] | None,
                               tomador: dict[str, Any] | None,
                               tributos: dict[str, Any] | None = None,
-                              cnbs: str | None = None) -> list[str]:
+                              cnbs: str | None = None, r2: bool = False) -> list[str]:
     """O grupo ``comExt`` e a exportação (``tribISSQN=3``) desta nota (Anexo I v1.01, §22).
-    ``cnbs``: o Item da NBS da config — obrigatório com tomador do exterior (E0318)."""
+    ``cnbs``: o Item da NBS da config — obrigatório com tomador do exterior (E0318).
+    ``r2``: a DPS sai num leiaute do Release 2 da NT 009 (``config.LEIAUTES_R2``), onde o
+    valor na moeda não existe, o modo 5 existe e a DUIMP/DU-E substituem a DI/RE."""
     tributos = tributos or {}
     problemas: list[str] = []
     fora = tomador_do_exterior(tomador)
@@ -198,33 +221,60 @@ def validar_comercio_exterior(comercio_exterior: dict[str, Any] | None,
                              "comercio_exterior da nota (modo de prestação, moeda e valor nela)")
         return problemas
     c = comext(comercio_exterior)
-    if c["mdPrestacao"] not in {"1", "2", "3", "4"}:
-        problemas.append("E0333: comercio_exterior.modo_prestacao deve ser 1 Transfronteiriço, "
-                         "2 Consumo no Brasil, 3 Movimento temporário de PF ou 4 Consumo no "
-                         f"Exterior; recebido {c['mdPrestacao']!r}")
+    modos = {**MODOS_PRESTACAO}
+    if r2:
+        modos[MODO_CONCOMITANTE] = "Consumo concomitante no Brasil e no exterior"
+    if c["mdPrestacao"] not in modos:
+        aceitos = ", ".join(f"{k} {v}" for k, v in modos.items())
+        fora_do_leiaute = (" (o 5, consumo concomitante, só existe no leiaute do Release 2 da "
+                           "NT 009)" if c["mdPrestacao"] == MODO_CONCOMITANTE else "")
+        problemas.append(f"E0333: comercio_exterior.modo_prestacao deve ser {aceitos}"
+                         f"{fora_do_leiaute}; recebido {c['mdPrestacao']!r}")
     if c["vincPrest"] not in {"0", "1", "2", "3", "4", "5", "6", "9"}:
         problemas.append(f"comercio_exterior.vinculo inválido: {c['vincPrest']!r}")
     if not _MOEDA.fullmatch(c["tpMoeda"]):
         problemas.append("comercio_exterior.moeda é o código BACEN de 3 dígitos (220 = dólar "
                          f"dos EUA, 978 = euro); recebido {c['tpMoeda']!r}")
-    if not _dec2(_txt(comercio_exterior, "valor_moeda", "vServMoeda")):
+    # O valor na moeda: obrigatório até o Release 1; no Release 2 o campo não existe (a DPS o
+    # deixa de fora e avisa no log).
+    if not r2 and not _dec2(_txt(comercio_exterior, "valor_moeda", "vServMoeda")):
         problemas.append("comercio_exterior.valor_moeda (o valor na moeda estrangeira) é "
                          "obrigatório e maior que zero")
+    # O que só existe num dos leiautes: mandado no outro, ficaria de fora calado.
+    for campo, nome in (_SO_ANTES_DO_R2 if r2 else _SO_NO_R2).items():
+        if c[campo]:
+            problemas.append(
+                f"comercio_exterior.{nome} não existe no leiaute desta DPS "
+                + ("(o Release 2 da NT 009 trocou a DI/RE pela DUIMP/DU-E: numero_duimp e "
+                   "numero_due)" if r2 else "(só no Release 2 da NT 009, leiaute 20261124)"))
+    if r2:
+        for campo, nome, padrao in (("nFatura", "numero_fatura", _NUM20),
+                                    ("nContCambio", "numero_contrato_cambio", _NUM20)):
+            if c[campo] and not padrao.fullmatch(c[campo]):
+                problemas.append(f"comercio_exterior.{nome} são de 1 a 20 dígitos")
+        if c["vFatura"] and not _dec2(c["vFatura"]):
+            problemas.append("comercio_exterior.valor_fatura deve ser um valor maior que zero")
+        for campo, nome, tam in (("nDUIMP", "numero_duimp", 15), ("nDUE", "numero_due", 14)):
+            if c[campo] and len(c[campo]) != tam:
+                problemas.append(f"comercio_exterior.{nome} tem {tam} posições")
     for campo, nome, ecod in (("mecAFComexP", "mec_prestador", "E0341"),
                               ("mecAFComexT", "mec_tomador", "E0343")):
         if not re.fullmatch(r"[0-9]{2}", c[campo]) or c[campo] == "00":
             problemas.append(f"{ecod}: comercio_exterior.{nome} são 2 dígitos, 01 = nenhum (o 00 "
                              f"a SEFIN recusa); recebido {c[campo]!r}")
     mov = c["movTempBens"]
+    # A declaração de importação/exportação do bem: DI/RE até o Release 1, DUIMP/DU-E no 2.
+    imp, exp = (("nDUIMP", "numero_duimp"), ("nDUE", "numero_due")) if r2 else (
+        ("nDI", "numero_di"), ("nRE", "numero_re"))
     if mov not in {"1", "2", "3"}:
-        problemas.append("E0345: comercio_exterior.mov_temp_bens deve ser 1 (não), 2 (DI) ou 3 "
-                         f"(RE); recebido {mov!r}")
-    elif mov == "1" and (c["nDI"] or c["nRE"]):
-        problemas.append("E0354: mov_temp_bens=1 não leva numero_di nem numero_re")
-    elif mov == "2" and not c["nDI"]:
-        problemas.append("E0352: mov_temp_bens=2 exige numero_di")
-    elif mov == "3" and not c["nRE"]:
-        problemas.append("E0356: mov_temp_bens=3 exige numero_re")
+        problemas.append("E0345: comercio_exterior.mov_temp_bens deve ser 1 (não), 2 (importação) "
+                         f"ou 3 (exportação); recebido {mov!r}")
+    elif mov == "1" and (c[imp[0]] or c[exp[0]]):
+        problemas.append(f"E0354: mov_temp_bens=1 não leva {imp[1]} nem {exp[1]}")
+    elif mov == "2" and not c[imp[0]]:
+        problemas.append(f"E0352: mov_temp_bens=2 exige {imp[1]}")
+    elif mov == "3" and not c[exp[0]]:
+        problemas.append(f"E0356: mov_temp_bens=3 exige {exp[1]}")
     if c["mdic"] not in {"0", "1"}:
         problemas.append(f"comercio_exterior.mdic deve ser 0 ou 1; recebido {c['mdic']!r}")
     if exportacao(comercio_exterior, tributos):

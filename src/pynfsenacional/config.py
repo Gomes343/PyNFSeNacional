@@ -30,23 +30,37 @@ PTOTTRIB_CHAVES = ("pTotTribFed", "pTotTribEst", "pTotTribMun")
 _PTOTTRIB_ECODE = {"pTotTribFed": "E0706", "pTotTribEst": "E0707", "pTotTribMun": "E0708"}
 # servico.ibscbs (§8/§14): o que este montador sabe emitir. Chave fora daqui é recusada pelo
 # validar() — emitir o grupo sem o que a config pediu seria nota em desconformidade, calada.
+# O `indDest` mora aqui na config em todo leiaute, mas na DPS do Release 2 da NT 009 (20261124,
+# §19) ele sai do grupo e vai para o infDPS, em TODA DPS (com ou sem o grupo): sem a chave, 0.
 IBSCBS_CHAVES = ("finNFSe", "indFinal", "cIndOp", "indDest", "CST", "cClassTrib")
-# Leiaute do XSD (§19). Os dois pacotes oficiais têm a mesma `versao="1.01"`, então quem diz qual
-# vale é a DATA do pacote: 20260209 é o de produção; 20261020 é o da produção restrita (NT 009),
-# que a homologação aplica desde 31/10/2026. Sem `leiaute` na config, vale o do ambiente.
+# Leiaute do XSD (§19). Os pacotes oficiais têm a mesma `versao="1.01"`, então quem diz qual vale
+# é a DATA do pacote:
+#   • 20260209 — o de produção (endpoints v1.01; seguem nele mesmo depois de 07/12/2026).
+#   • 20261020 — Release 1 da NT 009, que a homologação aplicou de 31/10 a 24/11/2026. Hoje
+#     nenhum ambiente o aplica; fica aceito por config e pela virada, para quem o gravou.
+#   • 20261124 — Release 2 da NT 009, na homologação (produção restrita) desde 24/11/2026: o
+#     `indDest` sobe para o infDPS (obrigatório em toda DPS) e o `comExt` é refeito.
+# Sem `leiaute` na config, vale o do ambiente.
 LEIAUTE_PRODUCAO = "20260209"
 LEIAUTE_NT009 = "20261020"
-# O leiaute da NT 009 COM o Simples Nacional (Anexo VI v1.04.01, §8 e §19): o de 20/10 mais o
-# `regApIBSCBSSN` no regTrib e o `cAtvSN` no cServ. Até 17/11/2026 nenhum pacote de esquemas os
-# publicou — nenhum ambiente o aplica, então só entra quando a config o FORÇA. Quando o pacote
-# oficial sair, ele ganha a data do pacote e passa a ser o do ambiente que o aplicar.
+LEIAUTE_NT009_R2 = "20261124"
+# O leiaute da NT 009 COM o Simples Nacional (NT 009 §2.4, Anexo VI v1.04.02; §8 e §19): o pacote
+# do Release 2 (20261124) mais o `regApIBSCBSSN` no regTrib e o `cAtvSN` no cServ. NÃO é oficial:
+# os dois campos só chegam no Release 4 (anunciado para 24/12/2026). Nenhum ambiente o aplica,
+# então só entra quando a config o FORÇA. Quando o pacote oficial sair, ele ganha a data do pacote
+# e passa a ser o do ambiente que o aplicar.
 LEIAUTE_NT009_SN = "nt009-sn"
-LEIAUTES = (LEIAUTE_PRODUCAO, LEIAUTE_NT009, LEIAUTE_NT009_SN)
+LEIAUTES = (LEIAUTE_PRODUCAO, LEIAUTE_NT009, LEIAUTE_NT009_R2, LEIAUTE_NT009_SN)
 # Os que têm a ESTRUTURA da NT 009 (finNFSe no infDPS, xDescServ no fim do cServ, CST em trib).
-LEIAUTES_NT009 = (LEIAUTE_NT009, LEIAUTE_NT009_SN)
-_LEIAUTE_DO_AMBIENTE = {"producao": LEIAUTE_PRODUCAO, "homologacao": LEIAUTE_NT009}
+LEIAUTES_NT009 = (LEIAUTE_NT009, LEIAUTE_NT009_R2, LEIAUTE_NT009_SN)
+# Os do Release 2 (§19): indDest no infDPS, logo depois do toma, e o comExt sem o vServMoeda, com
+# nFatura/vFatura/nContCambio e o nDUIMP/nDUE no lugar do nDI/nRE (§22).
+LEIAUTES_R2 = (LEIAUTE_NT009_R2, LEIAUTE_NT009_SN)
+# Os pacotes OFICIAIS: os únicos para onde a virada vai e os únicos que ela grava.
+LEIAUTES_OFICIAIS = (LEIAUTE_PRODUCAO, LEIAUTE_NT009, LEIAUTE_NT009_R2)
+_LEIAUTE_DO_AMBIENTE = {"producao": LEIAUTE_PRODUCAO, "homologacao": LEIAUTE_NT009_R2}
 
-# NT 009 §2.4 (Anexo VI v1.04.01): o Simples no IBS/CBS. Valem só para o ME/EPP (opSimpNac=3);
+# NT 009 §2.4 (Anexo VI v1.04.02): o Simples no IBS/CBS. Valem só para o ME/EPP (opSimpNac=3);
 # a NT prevê também o optante pendente (opSimpNac=4), que esta lib ainda não emite.
 #   regApIBSCBSSN: 1 = IBS e CBS apurados pelo SN · 2 = CBS pelo SN e IBS pelo regime regular
 #                  (quem passou do sublimite) · 3 = IBS e CBS pelo regime regular
@@ -61,18 +75,32 @@ def leiaute_do_ambiente(ambiente: str) -> str:
 
 
 def leiaute_recusado(codigo: str | None, msg: str | None) -> bool:
-    """A recusa diz que o SEFIN aplica o OUTRO pacote do XSD (§19)? É o E1235 que cita o
-    `finNFSe` — o elemento que muda de lugar entre os dois: obrigatório no `infDPS` da NT 009,
-    inexistente ali no de produção. Medido nos dois sentidos (homologação, 31/10/2026):
-    leiaute antigo num SEFIN da NT 009 → "invalid child element 'cLocEmi' … expected
-    'cMotivoEmisTI, finNFSe'"; o contrário → "invalid child element 'finNFSe'". Recusa de
-    esquema não cria nota: mandar de novo, no outro leiaute, não duplica nada."""
-    return codigo == "E1235" and bool(msg) and "finNFSe" in (msg or "")
+    """A recusa diz que o SEFIN aplica OUTRO pacote do XSD (§19)? É o E1235 que cita um dos
+    elementos que mudam de lugar entre eles:
+      • `finNFSe` — obrigatório no `infDPS` da NT 009, inexistente ali no de produção. Medido nos
+        dois sentidos (homologação, 31/10/2026): leiaute antigo num SEFIN da NT 009 → "invalid
+        child element 'cLocEmi' … expected 'cMotivoEmisTI, finNFSe'"; o contrário → "invalid
+        child element 'finNFSe'".
+      • `indDest` — no Release 2 (20261124) ele sai do grupo IBSCBS e vira obrigatório no
+        `infDPS`, depois do `toma`: a DPS do Release 1 para no `serv` ("Expected is (indDest)") e
+        a do Release 2 num esquema sem ele, no próprio `indDest` (conferido contra os XSDs).
+    Recusa de esquema não cria nota: mandar de novo, no outro leiaute, não duplica nada."""
+    texto = msg or ""
+    return codigo == "E1235" and ("finNFSe" in texto or "indDest" in texto)
 
 
-def outro_leiaute(leiaute: str) -> str:
-    """O pacote para onde a virada vai: da NT 009 volta ao de produção, e vice-versa."""
-    return LEIAUTE_PRODUCAO if leiaute in LEIAUTES_NT009 else LEIAUTE_NT009
+def outro_leiaute(leiaute: str, msg: str | None = None) -> str:
+    """O pacote para onde a virada vai quando o SEFIN recusa o `leiaute` (§19):
+      • do de produção, o da homologação de hoje (Release 2, 20261124);
+      • de um da NT 009 com a recusa citando só o `indDest` (o `finNFSe` passou, então o SEFIN
+        aplica a NT 009, mas o outro release): o outro release;
+      • de um da NT 009 com a recusa citando o `finNFSe` (ou sem mensagem): o de produção."""
+    if leiaute not in LEIAUTES_NT009:
+        return LEIAUTE_NT009_R2
+    texto = msg or ""
+    if "indDest" in texto and "finNFSe" not in texto:
+        return LEIAUTE_NT009 if leiaute in LEIAUTES_R2 else LEIAUTE_NT009_R2
+    return LEIAUTE_PRODUCAO
 
 
 # CST do PIS/COFINS que dispensam o tipo de retenção (E0698): Nenhum, sem incidência, suspensão.
@@ -463,6 +491,8 @@ class ClienteConfig:
                 problemas.append(
                     "E0322: o grupo IBS/CBS exige o Item da NBS (servico.cNBS, 9 dígitos) — §8"
                 )
+            # indDest=1 exige o grupo <dest> — no IBSCBS até o Release 1, no infDPS desde o
+            # Release 2 (§19). A lib não o monta em nenhum dos dois.
             if str(ibs.get("indDest", "0")).strip() != "0":
                 problemas.append(
                     "servico.ibscbs.indDest=1 (destinatário diferente do adquirente) exige o "

@@ -1,9 +1,10 @@
-"""Os dois leiautes do XSD da DPS (§19): cada DPS que a lib monta, contra o esquema OFICIAL.
+"""Os leiautes do XSD da DPS (§19): cada DPS que a lib monta, contra o esquema OFICIAL.
 
-O SEFIN de produção aplica o pacote de 09/02/2026; a homologação (produção restrita) aplica o de
-20/10/2026 (NT 009) desde 31/10/2026. Os dois têm a mesma `versao="1.01"`. Os esquemas estão em
-`tests/xsd/` (ver o README de lá). Aqui a prova é de esquema: uma DPS que não passa no XSD é E1235
-no SEFIN, sem chegar a regra de negócio nenhuma.
+O SEFIN de produção aplica o pacote de 09/02/2026; a homologação (produção restrita) aplicou o de
+20/10/2026 (Release 1 da NT 009) de 31/10 a 24/11/2026 e aplica o de 24/11/2026 (Release 2) desde
+então. Todos têm a mesma `versao="1.01"`. Os esquemas estão em `tests/xsd/` (ver o README de
+lá). Aqui a prova é de esquema: uma DPS que não passa no XSD é E1235 no SEFIN, sem chegar a regra
+de negócio nenhuma.
 """
 
 from __future__ import annotations
@@ -20,9 +21,11 @@ from test_regime_regular import REGULAR, TOMADOR_PJ
 from pynfsenacional import dps
 from pynfsenacional.config import (
     LEIAUTE_NT009,
+    LEIAUTE_NT009_R2,
     LEIAUTE_NT009_SN,
     LEIAUTE_PRODUCAO,
     LEIAUTES,
+    LEIAUTES_R2,
     ClienteConfig,
     leiaute_do_ambiente,
 )
@@ -151,10 +154,14 @@ def test_grupo_ibscbs_sem_nbs_e_recusado_e0322():
 
 @pytest.mark.parametrize("cfg", ["simples", "mei", "regular_ibscbs"])
 def test_cada_leiaute_e_recusado_pelo_esquema_do_outro(cfg):
-    """O controle negativo: se os dois passassem nos dois esquemas, a troca não provaria nada."""
-    assert any("finNFSe" in e for e in _erros(_montar(cfg, "cpf", LEIAUTE_NT009),
-                                              LEIAUTE_PRODUCAO))
-    assert any("cLocEmi" in e for e in _erros(_montar(cfg, "cpf", LEIAUTE_PRODUCAO),
+    """O controle negativo: se passassem nos esquemas uns dos outros, a troca não provaria nada."""
+    for nt009 in (LEIAUTE_NT009, LEIAUTE_NT009_R2):
+        assert any("finNFSe" in e for e in _erros(_montar(cfg, "cpf", nt009), LEIAUTE_PRODUCAO))
+        assert any("cLocEmi" in e for e in _erros(_montar(cfg, "cpf", LEIAUTE_PRODUCAO), nt009))
+    # Release 1 × Release 2: o indDest no infDPS (§19).
+    assert any("indDest" in e for e in _erros(_montar(cfg, "cpf", LEIAUTE_NT009),
+                                              LEIAUTE_NT009_R2))
+    assert any("indDest" in e for e in _erros(_montar(cfg, "cpf", LEIAUTE_NT009_R2),
                                               LEIAUTE_NT009))
 
 
@@ -175,13 +182,35 @@ def _achar(inf: etree._Element, caminho: str) -> etree._Element | None:
     return inf.find("/".join(f"{{{NS}}}{p}" for p in caminho.split("/")))
 
 
-def test_nt009_finnfse_vai_para_o_infdps_mesmo_sem_o_grupo():
-    inf = _inf(_montar("simples", "cpf", LEIAUTE_NT009))
+@pytest.mark.parametrize("leiaute", [LEIAUTE_NT009, LEIAUTE_NT009_R2])
+def test_nt009_finnfse_vai_para_o_infdps_mesmo_sem_o_grupo(leiaute):
+    inf = _inf(_montar("simples", "cpf", leiaute))
     nomes = _nomes(inf)
     assert nomes[nomes.index("tpEmit") + 1] == "finNFSe"
     assert nomes[nomes.index("finNFSe") + 1] == "cLocEmi"
     assert _achar(inf, "finNFSe").text == "0"
     assert "IBSCBS" not in nomes
+
+
+@pytest.mark.parametrize("leiaute", LEIAUTES_R2)
+@pytest.mark.parametrize("cfg", ["simples", "mei", "regular_ibscbs", "simples_ibscbs"])
+@pytest.mark.parametrize("tomador", sorted(TOMADORES))
+def test_release_2_inddest_vai_para_o_infdps_em_toda_dps(cfg, tomador, leiaute):
+    """Release 2 (20261124): o indDest sai do IBSCBS e é obrigatório no infDPS, logo depois do
+    toma — com ou sem tomador, com ou sem o grupo IBS/CBS."""
+    inf = _inf(_montar(cfg, tomador, leiaute))
+    nomes = _nomes(inf)
+    anterior = "toma" if TOMADORES[tomador] else "prest"
+    assert nomes[nomes.index(anterior) + 1] == "indDest"
+    assert nomes[nomes.index("indDest") + 1] == "serv"
+    assert _achar(inf, "indDest").text == "0"
+    if "IBSCBS" in nomes:
+        assert "indDest" not in _nomes(_achar(inf, "IBSCBS"))
+
+
+def test_release_1_segue_com_o_inddest_no_grupo():
+    inf = _inf(_montar("simples", "cpf", LEIAUTE_NT009))
+    assert "indDest" not in _nomes(inf)
 
 
 def test_nt009_xdescserv_vai_para_depois_do_cnbs():
@@ -191,9 +220,13 @@ def test_nt009_xdescserv_vai_para_depois_do_cnbs():
     assert _nomes(_achar(inf, "serv/cServ")) == ["cTribNac", "cTribMun", "xDescServ", "cNBS"]
 
 
-def test_nt009_cst_e_cclasstrib_sobem_para_trib():
-    inf = _inf(_montar("regular_ibscbs", "cpf", LEIAUTE_NT009))
-    assert _nomes(_achar(inf, "IBSCBS")) == ["indFinal", "cIndOp", "indDest", "valores"]
+@pytest.mark.parametrize("leiaute,grupo", [
+    (LEIAUTE_NT009, ["indFinal", "cIndOp", "indDest", "valores"]),
+    (LEIAUTE_NT009_R2, ["indFinal", "cIndOp", "valores"]),
+])
+def test_nt009_cst_e_cclasstrib_sobem_para_trib(leiaute, grupo):
+    inf = _inf(_montar("regular_ibscbs", "cpf", leiaute))
+    assert _nomes(_achar(inf, "IBSCBS")) == grupo
     trib = _achar(inf, "IBSCBS/valores/trib")
     assert [(etree.QName(c).localname, c.text) for c in trib] == [
         ("CST", "000"), ("cClassTrib", "000001")]          # sem gIBSCBS (só crédito/diferimento)
@@ -213,8 +246,9 @@ def test_cnpj_alfanumerico_so_passa_no_esquema_da_nt009():
     cfg = ClienteConfig.from_dict(d)
     xml = {lt: dps.montar_dps(cfg, numero="1", valor="1", descricao="x", tomador=None,
                               ambiente="producao", leiaute=lt)
-           for lt in (LEIAUTE_PRODUCAO, LEIAUTE_NT009)}
+           for lt in (LEIAUTE_PRODUCAO, LEIAUTE_NT009, LEIAUTE_NT009_R2)}
     assert _erros(xml[LEIAUTE_NT009], LEIAUTE_NT009) == []
+    assert _erros(xml[LEIAUTE_NT009_R2], LEIAUTE_NT009_R2) == []
     assert _erros(xml[LEIAUTE_PRODUCAO], LEIAUTE_PRODUCAO) != []
 
 
@@ -222,7 +256,7 @@ def test_cnpj_alfanumerico_so_passa_no_esquema_da_nt009():
 
 def test_leiaute_padrao_e_o_do_ambiente():
     assert leiaute_do_ambiente("producao") == LEIAUTE_PRODUCAO
-    assert leiaute_do_ambiente("homologacao") == LEIAUTE_NT009
+    assert leiaute_do_ambiente("homologacao") == LEIAUTE_NT009_R2
     cfg = ClienteConfig.from_dict(copy.deepcopy(CONFIG_VALIDA))
     for ambiente in ("producao", "homologacao"):
         xml = dps.montar_dps(cfg, numero="1", valor="1", descricao="x", tomador=None,
@@ -259,9 +293,18 @@ def test_e1235_do_finnfse_aponta_o_outro_leiaute():
     codigo, msg = _E1235_PROD
     dica = _dica_leiaute(f"[{codigo}] {msg}", codigo, LEIAUTE_PRODUCAO)
     assert dica is not None and dica.startswith("[E1235] Falha no esquema")  # o código na frente
-    assert f'"leiaute": "{LEIAUTE_NT009}"' in dica
+    assert f'"leiaute": "{LEIAUTE_NT009_R2}"' in dica
     dica = _dica_leiaute("[E1235] invalid child element 'finNFSe'", "E1235", LEIAUTE_NT009)
     assert dica is not None and f'"leiaute": "{LEIAUTE_PRODUCAO}"' in dica
+
+
+def test_e1235_do_inddest_aponta_o_outro_release():
+    msg = "[E1235] Element 'serv': This element is not expected. Expected is ( indDest )."
+    dica = _dica_leiaute(msg, "E1235", LEIAUTE_NT009)
+    assert dica is not None and f'"leiaute": "{LEIAUTE_NT009_R2}"' in dica
+    msg = "[E1235] Element 'indDest': This element is not expected."
+    dica = _dica_leiaute(msg, "E1235", LEIAUTE_NT009_R2)
+    assert dica is not None and f'"leiaute": "{LEIAUTE_NT009}"' in dica
 
 
 @pytest.mark.parametrize("codigo,msg", [

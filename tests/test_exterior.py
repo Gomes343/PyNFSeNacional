@@ -4,7 +4,9 @@ O alvo é a DPS que o Emissor Web monta para uma exportação de serviço do Sim
 autorizou (tomador com NIF, ``endExt``, ``comExt`` com modo 4 e ``tribISSQN=3`` + ``cPaisResult``)
 e a de um tomador SEM NIF com o ISS tributável. A sequência de elementos foi conferida contra as
 duas notas reais (fora deste repositório); aqui os dados são fictícios. As regras são as do
-Anexo I v1.01 (09/02/2026), aba "RN DPS_NFS-e".
+Anexo I v1.01 (09/02/2026), aba "RN DPS_NFS-e". No Release 2 da NT 009 (leiaute 20261124) o
+``comExt`` muda: sai o ``vServMoeda``, entram ``nFatura``/``vFatura``/``nContCambio``, a
+DUIMP/DU-E substitui a DI/RE e o modo 5 (consumo concomitante) passa a existir.
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ from lxml import etree
 from pynfsenacional import dps, exterior
 from pynfsenacional.config import (
     LEIAUTE_NT009,
+    LEIAUTE_NT009_R2,
     LEIAUTE_PRODUCAO,
     ClienteConfig,
     validar_tomador,
@@ -133,7 +136,7 @@ def test_nota_do_brasil_nao_muda():
         assert f"<{tag}" not in xml and f":{tag}" not in xml
 
 
-@pytest.mark.parametrize("leiaute", [LEIAUTE_PRODUCAO, LEIAUTE_NT009])
+@pytest.mark.parametrize("leiaute", [LEIAUTE_PRODUCAO, LEIAUTE_NT009, LEIAUTE_NT009_R2])
 @pytest.mark.parametrize("tomador,ce", [(TOMADOR_NIF, EXPORTACAO),
                                         (TOMADOR_SEM_NIF, TRANSFRONTEIRICO)])
 def test_passa_no_xsd_oficial(leiaute, tomador, ce):
@@ -142,13 +145,90 @@ def test_passa_no_xsd_oficial(leiaute, tomador, ce):
     assert esquema.validate(raiz), [e.message for e in esquema.error_log]
 
 
+# ── O comExt do Release 2 da NT 009 (leiaute 20261124) ─────────────────────────────────────
+
+# Exportação com os opcionais novos e a movimentação de bem com DU-E.
+EXPORTACAO_R2: dict[str, Any] = {**EXPORTACAO, "numero_fatura": "2026001",
+                                 "valor_fatura": "1000", "numero_contrato_cambio": "998877",
+                                 "mov_temp_bens": "3", "numero_due": "26BR0000000001"}
+
+
+def test_release_2_comext_sem_vservmoeda():
+    raiz = _dps(leiaute=LEIAUTE_NT009_R2)
+    assert _seq(raiz, "comExt") == [
+        "comExt", "mdPrestacao", "vincPrest", "tpMoeda", "mecAFComexP", "mecAFComexT",
+        "movTempBens", "mdic"]
+
+
+def test_release_2_comext_com_os_opcionais_novos_na_ordem_do_xsd():
+    raiz = _dps(comercio_exterior=EXPORTACAO_R2, leiaute=LEIAUTE_NT009_R2)
+    assert _seq(raiz, "comExt") == [
+        "comExt", "mdPrestacao", "vincPrest", "tpMoeda", "nFatura", "vFatura", "mecAFComexP",
+        "mecAFComexT", "movTempBens", "nDUE", "mdic", "nContCambio"]
+    assert _texto(raiz, "comExt/vFatura") == "1000.00"
+    esquema = etree.XMLSchema(etree.parse(str(XSD / LEIAUTE_NT009_R2 / "DPS_v1.01.xsd")))
+    assert esquema.validate(raiz), [e.message for e in esquema.error_log]
+
+
+@pytest.mark.parametrize("ce", [
+    {**TRANSFRONTEIRICO, "modo_prestacao": 5},
+    {**TRANSFRONTEIRICO, "mov_temp_bens": "2", "numero_duimp": "26BR000000000-1"},
+    {**TRANSFRONTEIRICO, "valor_moeda": None},
+])
+def test_release_2_passa_no_xsd_e_na_validacao(ce):
+    assert _problemas(TOMADOR_SEM_NIF, ce, r2=True) == ""
+    raiz = _dps(TOMADOR_SEM_NIF, ce, LEIAUTE_NT009_R2)
+    esquema = etree.XMLSchema(etree.parse(str(XSD / LEIAUTE_NT009_R2 / "DPS_v1.01.xsd")))
+    assert esquema.validate(raiz), [e.message for e in esquema.error_log]
+
+
+def test_release_2_o_vservmoeda_e_o_xsd_antigo_recusam():
+    """O controle negativo: o comExt de um não passa no esquema do outro."""
+    velho = etree.XMLSchema(etree.parse(str(XSD / LEIAUTE_NT009 / "DPS_v1.01.xsd")))
+    novo = etree.XMLSchema(etree.parse(str(XSD / LEIAUTE_NT009_R2 / "DPS_v1.01.xsd")))
+    raiz = _dps(leiaute=LEIAUTE_NT009_R2)
+    assert novo.validate(raiz)
+    moeda = raiz.find(f".//{NS}comExt/{NS}tpMoeda")
+    vsm = etree.Element(f"{NS}vServMoeda")
+    vsm.text = "1000.00"
+    moeda.addnext(vsm)                                     # o comExt de antes, no infDPS novo
+    assert not novo.validate(raiz)
+    assert any("vServMoeda" in e.message for e in novo.error_log)
+    assert not velho.validate(_dps(leiaute=LEIAUTE_NT009_R2))
+
+
+@pytest.mark.parametrize("mexer,codigo", [
+    ({"modo_prestacao": 5}, "só existe no leiaute do Release 2"),
+    ({"numero_fatura": "1"}, "numero_fatura não existe no leiaute"),
+    ({"numero_duimp": "26BR000000000-1", "mov_temp_bens": 2}, "E0352"),
+    ({"valor_moeda": None}, "valor_moeda"),
+])
+def test_o_que_e_do_release_2_e_recusado_antes_dele(mexer, codigo):
+    assert codigo in _problemas(ce={**EXPORTACAO, **mexer})
+
+
+@pytest.mark.parametrize("mexer,codigo", [
+    ({"modo_prestacao": 0}, "E0333"),
+    ({"numero_di": "123456789012"}, "numero_di não existe no leiaute"),
+    ({"mov_temp_bens": 2}, "E0352: mov_temp_bens=2 exige numero_duimp"),
+    ({"mov_temp_bens": 3}, "E0356: mov_temp_bens=3 exige numero_due"),
+    ({"numero_due": "26BR0000000001"}, "E0354"),
+    ({"mov_temp_bens": 2, "numero_duimp": "123"}, "numero_duimp tem 15 posições"),
+    ({"numero_fatura": "AB-1"}, "numero_fatura são de 1 a 20 dígitos"),
+    ({"numero_contrato_cambio": "1" * 21}, "numero_contrato_cambio são de 1 a 20 dígitos"),
+    ({"valor_fatura": "0"}, "valor_fatura"),
+])
+def test_comercio_exterior_no_release_2(mexer, codigo):
+    assert codigo in _problemas(ce={**EXPORTACAO, **mexer}, r2=True)
+
+
 # ── A validação (Anexo I) ───────────────────────────────────────────────────────────────────
 
 def _problemas(tomador: dict[str, Any] | None = TOMADOR_NIF,
                ce: dict[str, Any] | None = EXPORTACAO, cnbs: str = "123019800",
-               tributos: dict[str, Any] | None = None) -> str:
+               tributos: dict[str, Any] | None = None, r2: bool = False) -> str:
     return " | ".join(validar_tomador(tomador) + exterior.validar_comercio_exterior(
-        ce, tomador, tributos or {"pTotTribSN": "6.00"}, cnbs))
+        ce, tomador, tributos or {"pTotTribSN": "6.00"}, cnbs, r2=r2))
 
 
 def test_casos_validos_nao_tem_problema():

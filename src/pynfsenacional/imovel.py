@@ -325,7 +325,7 @@ def validar_imovel(imovel: dict[str, Any] | None, servico: Any, valor: Any,
 def no_leiaute_de_producao(im: Imovel) -> tuple[Unidade | None, list[str]]:
     """O que cabe no grupo ``imovel`` do leiaute de PRODUÇÃO (09/02/2026): UMA unidade, sem
     locação nem ajustes. Devolve a unidade e o que ficou de fora (para o log): em 2026 a base
-    do IBS/CBS não se recolhe, e a produção passa à NT 009 em 01/12/2026."""
+    do IBS/CBS não se recolhe, e a NT 009 entra em produção em 07/12/2026, em endpoints novos."""
     fora: list[str] = []
     if im.locacao is not None:
         fora.append("locacao")

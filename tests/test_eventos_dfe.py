@@ -57,6 +57,17 @@ def test_chave_do_xml():
     assert chave.chave_do_xml("<NFSe/>") is None
 
 
+def test_chave_da_nt009_v102_serie_e_codigo_alfanumerico():
+    """NT 009 v1.02 §2.17: o código aleatório de 9 dígitos vira série da DPS (5) + 4 posições
+    alfanuméricas. As 36 primeiras posições (até o AAMM) não mudam: número e emitente seguem."""
+    nova = CHAVE[:40] + "70000" + "A7Z2" + CHAVE[-1]
+    assert len(nova) == 50 and not nova.isdigit()
+    assert chave.numero_da_chave(nova) == "147"
+    assert chave.emitente_da_chave(nova) == chave.emitente_da_chave(CHAVE)
+    assert chave.chave_do_xml(f'<NFSe><infNFSe Id="NFS{nova}" versao="1.02"/></NFSe>') == nova
+    assert chave.limpar(f"NFS{nova.lower()}") == nova
+
+
 # ── eventos: o pedido de cancelamento ────────────────────────────────────────
 def _pedido(modo="direto", **kw):
     base = dict(chave=CHAVE, autor="11.222.333/0001-81", motivo=1, justificativa=JUST,
