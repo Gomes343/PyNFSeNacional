@@ -108,18 +108,16 @@ def test_o_esquema_nt009_sn_e_o_oficial_mais_os_dois_campos():
     """A pasta nt009-sn/ é o pacote 20261124 byte a byte, fora os blocos marcados NAO oficial."""
     for nome in ("DPS_v1.01.xsd", "xmldsig-core-schema.xsd"):
         assert (XSD / "nt009-sn" / nome).read_bytes() == (XSD / "20261124" / nome).read_bytes()
-    tc = (XSD / "nt009-sn" / "tiposComplexos_v1.01.xsd").read_text(encoding="utf-8", newline="")
+    tc = (XSD / "nt009-sn" / "tiposComplexos_v1.01.xsd").read_bytes().decode("utf-8")
     tc, n = re.subn(r'\t\t\t<xs:element name="(?:regApIBSCBSSN|cAtvSN)".*?</xs:element>\r\n', "",
                     tc, flags=re.S)
     assert n == 2
-    oficial = (XSD / "20261124" / "tiposComplexos_v1.01.xsd").read_text(encoding="utf-8",
-                                                                        newline="")
+    oficial = (XSD / "20261124" / "tiposComplexos_v1.01.xsd").read_bytes().decode("utf-8")
     assert tc == oficial
-    ts = (XSD / "nt009-sn" / "tiposSimples_v1.01.xsd").read_text(encoding="utf-8", newline="")
+    ts = (XSD / "nt009-sn" / "tiposSimples_v1.01.xsd").read_bytes().decode("utf-8")
     ts, n = re.subn(r"\t<!-- \[nt009-sn - NAO oficial.*</xs:simpleType>\r\n", "", ts, flags=re.S)
     assert n == 1
-    oficial = (XSD / "20261124" / "tiposSimples_v1.01.xsd").read_text(encoding="utf-8",
-                                                                      newline="")
+    oficial = (XSD / "20261124" / "tiposSimples_v1.01.xsd").read_bytes().decode("utf-8")
     assert ts == oficial
 
 
