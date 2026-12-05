@@ -108,7 +108,7 @@ ponta a ponta: **validar → montar DPS → assinar → transporte mTLS → Nota
   e `Emissor.sincronizar_dfe` (`dfe.py`, caixa postal do ADN por NSU). Validados ao vivo em
   homologação. O contador de nDPS deixou de travar no `ja_emitida` (compara valor + tomador da
   nota achada) e o valor passou a `Decimal`. Regra em `docs/conhecimento-fiscal.md` §5, §16–§18.
-- **Não publicado (05/12/2026) — Release 2 da NT 009 como leiaute da homologação:** pacote
+- **1.10.0 (05/12/2026) — Release 2 da NT 009 como leiaute da homologação:** pacote
   `20261124` em `tests/xsd/` e `LEIAUTE_NT009_R2` como padrão da homologação (a produção segue no
   `20260209`, byte a byte: hashes pinados e golden intactos). No Release 2 o `indDest` sai do grupo
   IBSCBS e vira obrigatório no `infDPS`, depois do `toma`, em toda DPS; o `comExt` perde o

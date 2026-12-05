@@ -5,6 +5,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+## [1.10.0] - 2026-12-05
+
 O **Release 2 da NT 009** vira o leiaute da homologação. A produção restrita aplica desde 24/11/2026
 o pacote `esquemas-xsd-producao-restrita-20261124.zip`, e contra ele toda DPS da lib era E1235. A DPS
 de **produção** não muda um byte (hashes pinados e golden intactos).
