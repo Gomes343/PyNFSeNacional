@@ -260,6 +260,16 @@ def _msg_erros(erros: list[dict[str, str | None]]) -> str:
     return " | ".join(p for p in partes if p)
 
 
+def _id_dps_na_url(id_dps: str) -> str:
+    """O id da DPS como vai no caminho de `/dps/{id}`: os 42 números, sem o prefixo "DPS".
+
+    O `Id` do XML é "DPS" + 42 números, mas desde 07/12/2026 a homologação recusa o prefixo
+    na URL (HTTP 400, E2400: "O ID da DPS deve conter 42 números"); a produção aceita as
+    duas formas e acha a mesma DPS (conferido com uma nota real). Os 42 números servem nos
+    dois ambientes."""
+    return id_dps[3:] if id_dps[:3].upper() == "DPS" else id_dps
+
+
 def _falha_http(status: int, contexto: str) -> str:
     """"<contexto> (HTTP 503) — SEFIN fora do ar (…)". O "HTTP NNN" fica no texto de
     propósito: quem consome a mensagem pode casar o status por ele."""
@@ -390,7 +400,7 @@ class SefinClient:
 
     def verificar_dps(self, id_dps: str) -> bool:
         """HEAD /dps/{id} — True se a DPS já foi emitida (200), False se não (404)."""
-        r = self._req("HEAD", f"dps/{id_dps}")
+        r = self._req("HEAD", f"dps/{_id_dps_na_url(id_dps)}")
         if r.status_code == 200:
             return True
         if r.status_code == 404:
@@ -399,7 +409,8 @@ class SefinClient:
 
     def consultar_dps(self, id_dps: str) -> str | None:
         """GET /dps/{id} → chave de acesso da NFS-e (se a DPS já gerou nota)."""
-        r = self._req("GET", f"dps/{id_dps}", headers={"Accept": "application/json"})
+        r = self._req("GET", f"dps/{_id_dps_na_url(id_dps)}",
+                      headers={"Accept": "application/json"})
         if r.status_code != 200:
             return None
         try:

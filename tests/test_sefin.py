@@ -107,3 +107,19 @@ def test_resposta_sem_xml_nem_erro(client, monkeypatch):
     monkeypatch.setattr(client, "_req", lambda *a, **k: FakeResp(payload={"foo": "bar"}))
     resp: RespostaSefin = client.emitir("<DPS/>")
     assert not resp.ok and "sem XML" in resp.erro_msg
+
+
+def test_id_da_dps_vai_na_url_sem_o_prefixo(client, monkeypatch):
+    # homologação, 07/12/2026: "DPS" + 42 números na URL = HTTP 400 E2400; os 42 números passam
+    caminhos = []
+
+    def fake_req(metodo, caminho, **kw):
+        caminhos.append(caminho)
+        return FakeResp(status_code=404)
+
+    monkeypatch.setattr(client, "_req", fake_req)
+    idd = "DPS" + "3550308" + "2" + "11222333000181" + "00001" + "1".zfill(15)
+    client.verificar_dps(idd)
+    client.consultar_dps(idd)
+    client.verificar_dps(idd[3:])
+    assert caminhos == ["dps/" + idd[3:]] * 3

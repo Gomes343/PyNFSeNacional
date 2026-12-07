@@ -70,6 +70,12 @@ render DANFSe local (PDF)                ← a partir do XML da NFS-e (§6)
 **Idempotência nativa:** consultar a DPS por `Id` (`verificarDps` / `GET /dps/{id}`) **antes** de
 reemitir evita duplicar — substitui qualquer guard caseiro.
 
+**O `{id}` da URL são os 42 números, sem o prefixo `DPS`** (07/12/2026). O `Id` do XML é
+`DPS` + 42 números, mas a homologação passou a recusar o prefixo no caminho: `HEAD` volta
+**HTTP 400** sem corpo e o `GET` explica — **E2400** "Identificador mal formado. O ID da DPS deve
+conter 42 números." A produção aceita as duas formas e acha a mesma DPS (conferido com uma nota
+real: 200 nos dois). Mandar só os números vale nos dois ambientes (`sefin._id_dps_na_url`).
+
 ---
 
 ## 3. ★ Schema de configuração do cliente
