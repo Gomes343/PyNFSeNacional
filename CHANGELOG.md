@@ -5,6 +5,43 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+## [1.11.0] - 2026-12-07
+
+A **homologação passou à versão 1.02** no mesmo endpoint de sempre. Em 07/12/2026 a produção
+restrita começou a recusar **toda** DPS e **todo** pedido de evento com `versao="1.01"` (E1235: *"The
+'versao' attribute is invalid … datatype 'TVerNFSe' - The Pattern constraint failed"*) e a aceitar a
+mesma DPS do Release 2 com `versao="1.02"`. A DPS de **produção** não muda um byte (hashes pinados e
+golden intactos): os endpoints v1.01 seguem no pacote de 09/02/2026.
+
+O pacote oficial de esquemas da v1.02 e as URLs dos endpoints novos de produção **não estavam
+publicados** no portal em 07/12/2026; a produção na v1.02 fica para quando saírem.
+
+### Adicionado
+- **Leiaute `nt009-r3` (`config.LEIAUTE_NT009_R3`), padrão da homologação (§19):** a DPS do
+  Release 2 (`20261124`) com `versao="1.02"`. `config.versao_do_leiaute`/`versao_do_ambiente` e as
+  constantes `VERSAO_101`/`VERSAO_102`/`LEIAUTES_102`. O `nt009-sn` também passa a sair em `1.02`.
+- **`eventos.montar_cancelamento(..., versao=)`:** o `pedRegEvento` leva a versão do ambiente
+  (homologação `1.02`, produção `1.01`); o parâmetro força uma das duas. Só a raiz muda: o
+  `infPedReg` assinado é o mesmo.
+- **Esquema de teste `tests/xsd/nt009-r3/` (NÃO oficial):** o pacote `20261124` com o padrão do
+  `TVerNFSe` em `1\.02`, marcado no arquivo; um teste prova que, desfeita essa linha, é o pacote
+  oficial byte a byte.
+
+### Alterado
+- **A virada de leiaute reconhece a recusa do `versao` (§19).** `leiaute_recusado` aceita o E1235
+  que cita o `TVerNFSe`/atributo `versao`; `outro_leiaute` vai de um leiaute 1.01 ao `nt009-r3` e de
+  um 1.02 ao de produção. Da produção, a virada vai ao `nt009-r3`. Continua uma virada só.
+
+### Corrigido
+- **O id da DPS na URL de `/dps/{id}` vai sem o prefixo `DPS`.** A homologação passou a recusar o
+  prefixo (HTTP 400, E2400 "o ID da DPS deve conter 42 números") e a emissão parava no `HEAD` de
+  idempotência. A produção aceita as duas formas; os 42 números servem nos dois ambientes.
+
+### Validado
+- Em homologação, 07/12/2026: emissão e cancelamento (evento `1.02`) de dois ME/EPP, um de João
+  Pessoa/PB e um de São Paulo/SP. A NFS-e volta com `versao="1.02"` e a **chave nova** da §2.17
+  (série da DPS + 4 alfanuméricos), que `chave.py` já lia.
+
 ## [1.10.0] - 2026-12-05
 
 O **Release 2 da NT 009** vira o leiaute da homologação. A produção restrita aplica desde 24/11/2026

@@ -33,8 +33,9 @@ robô de navegador nem da API de PDF do governo.
 > [`docs/conhecimento-fiscal.md` §19](docs/conhecimento-fiscal.md).
 >
 > 🔀 **NT 009 em produção em 07/12/2026, em endpoints novos (v1.02).** Os endpoints de hoje (v1.01)
-> seguem no pacote de 09/02/2026 durante a transição; a homologação já aplica o Release 2
-> (pacote de 24/11/2026), que é o padrão da lib nela. Se o SEFIN de um ambiente trocar de pacote, a
+> seguem no pacote de 09/02/2026 durante a transição. A homologação exige `versao="1.02"` desde
+> 07/12/2026 (a estrutura do Release 2, pacote de 24/11/2026): é o leiaute `nt009-r3`, padrão da
+> lib nela, inclusive nos eventos. Se o SEFIN de um ambiente trocar de pacote, a
 > lib percebe a recusa de esquema e manda a mesma DPS no leiaute certo, uma vez só e sem duplicar
 > nota. A 1.9.0 trouxe a **locação de imóvel** no IBS/CBS (redutor social, IPTU, condomínio) e o
 > **tomador no exterior**.
