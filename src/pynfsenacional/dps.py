@@ -39,11 +39,13 @@ from .config import (
     LEIAUTES_NT009,
     LEIAUTES_R2,
     PTOTTRIB_CHAVES,
+    VERSAO_101,
     ClienteConfig,
     atividade_sn,
     leiaute_do_ambiente,
     percentual,
     validar_simples_ibscbs,
+    versao_do_leiaute,
 )
 
 _log = logging.getLogger(__name__)
@@ -57,7 +59,9 @@ VER_APLIC = "PyNFSeNacional-0.1"   # ≤ 20 chars (TSVerAplic / E1235)
 # no schema (minOccurs=0) e o Simples é DISPENSADO do destaque IBS/CBS em 2026 → o montador NÃO
 # emite o grupo. O atributo `versao` fica na raiz <DPS>, FORA do infDPS assinado → o C14N/
 # DigestValue e o golden não mudam (a paridade com a implementação PHP de referência segue intacta).
-VERSAO_DPS = "1.01"
+# Desde 07/12/2026 o `versao` sai do LEIAUTE (`config.versao_do_leiaute`, §19): 1.02 no nt009-r3
+# (a homologação) e no nt009-sn; 1.01 nos outros. Esta constante é o dos endpoints v1.01.
+VERSAO_DPS = VERSAO_101
 
 
 def valor_decimal(valor: Decimal | float | int | str) -> Decimal:
@@ -224,7 +228,7 @@ def montar_dps(
     idd = id_dps(cfg, numero, serie)
 
     dps = etree.Element(f"{{{NS}}}DPS", nsmap={None: NS})
-    dps.set("versao", VERSAO_DPS)
+    dps.set("versao", versao_do_leiaute(leiaute))
     inf = _el(dps, "infDPS")
     inf.set("Id", idd)
 

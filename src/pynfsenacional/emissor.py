@@ -21,7 +21,7 @@ from . import chave as _chave
 from . import imovel as _imovel
 from .certificado import Certificado
 from .config import (
-    LEIAUTE_NT009_R2,
+    LEIAUTE_NT009_R3,
     LEIAUTE_NT009_SN,
     LEIAUTES_NT009,
     LEIAUTES_OFICIAIS,
@@ -103,16 +103,16 @@ class ResultadoEvento:
 
 
 def _dica_leiaute(msg: str | None, codigo: str | None, leiaute: str) -> str | None:
-    """E1235 que cita o `finNFSe` ou o `indDest` é o SEFIN aplicando OUTRO pacote do XSD (§19) —
-    o sinal de que o ambiente virou de leiaute antes da lib. A dica diz qual configurar; o
-    `[E1235]` fica na frente, porque é por ele que quem chama classifica o erro."""
+    """E1235 que cita o `finNFSe`, o `indDest` ou o `versao` é o SEFIN aplicando OUTRO pacote do
+    XSD (§19) — o sinal de que o ambiente virou de leiaute antes da lib. A dica diz qual
+    configurar; o `[E1235]` fica na frente, porque é por ele que quem chama classifica o erro."""
     if codigo != "E1235" or not msg:
         return msg
     # O leiaute nt009-sn (§8) leva regApIBSCBSSN/cAtvSN: num SEFIN cujo esquema ainda não os tem,
     # o E1235 cita um dos dois — a config forçou o leiaute antes de o ambiente aplicá-lo.
     if leiaute == LEIAUTE_NT009_SN and ("regApIBSCBSSN" in msg or "cAtvSN" in msg):
         return (f"{msg} — o SEFIN deste ambiente ainda não aplica os campos do Simples da NT 009 "
-                f"(leiaute {LEIAUTE_NT009_SN}). Configure \"leiaute\": \"{LEIAUTE_NT009_R2}\" "
+                f"(leiaute {LEIAUTE_NT009_SN}). Configure \"leiaute\": \"{LEIAUTE_NT009_R3}\" "
                 f"até o pacote de esquemas com eles entrar no ar (docs §8)")
     if not leiaute_recusado(codigo, msg):
         return msg
@@ -256,8 +256,8 @@ class Emissor:
                                                                      resp.erro_msg):
             outro = outro_leiaute(leiaute, resp.erro_msg)
             logger.warning("idDps=%s: o SEFIN de %s recusou o leiaute %s (E1235 citando o "
-                           "finNFSe/indDest) — reenviando no %s", idd, self.ambiente, leiaute,
-                           outro)
+                           "finNFSe/indDest/versao) — reenviando no %s", idd, self.ambiente,
+                           leiaute, outro)
             segunda = enviar(outro)
             if segunda.ok or not leiaute_recusado(segunda.erro_codigo, segunda.erro_msg):
                 # O esquema passou (mesmo que uma regra de negócio recuse a nota): é ele que o

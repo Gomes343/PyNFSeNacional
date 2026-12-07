@@ -7,7 +7,7 @@
     <xs:restriction base="xs:string">
       <xs:maxLength value="4"/>
       <xs:whiteSpace value="preserve"/>
-      <xs:pattern value="1\.00|1\.01"/>
+      <xs:pattern value="1\.02"/><!-- [nt009-r3 - NAO oficial] o oficial de 24/11/2026 diz 1\.00|1\.01; a homologacao recusa 1.01 desde 07/12/2026 (E1235 TVerNFSe) -->
     </xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="TSString">

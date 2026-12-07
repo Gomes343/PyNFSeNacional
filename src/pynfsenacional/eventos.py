@@ -20,7 +20,7 @@ from lxml import etree
 
 from . import chave as _chave
 from . import relogio
-from .config import ConfigError
+from .config import VERSAO_101, VERSAO_102, ConfigError, versao_do_ambiente
 from .dps import NS, VER_APLIC, _el
 
 MODOS = {
@@ -72,18 +72,23 @@ def validar_cancelamento(chave: str, motivo: int, justificativa: str, modo: str,
 def montar_cancelamento(
     *, chave: str, autor: str, motivo: int, justificativa: str, ambiente: str,
     modo: str = "direto", dh_evento: datetime | None = None, ver_aplic: str | None = None,
-    conferir_emitente: bool = True,
+    conferir_emitente: bool = True, versao: str | None = None,
 ) -> str:
     """Monta o `pedRegEvento` de cancelamento (NÃO assinado).
 
     `autor`: CNPJ (14) ou CPF (11) de quem pede — o prestador. `dh_evento`/`ver_aplic`
     são injetáveis para teste determinístico. `conferir_emitente=False` desliga a recusa da
     chave de outro emitente (para quem pede por procuração, autor ≠ emitente).
+    `versao`: o atributo da raiz; sem ele, o que o SEFIN do ambiente exige hoje (§19: 1.02 na
+    homologação desde 07/12/2026, 1.01 nos endpoints v1.01 da produção). Fica fora do
+    `infPedReg` assinado.
     """
     problemas = validar_cancelamento(chave, motivo, justificativa, modo,
                                      autor=autor if conferir_emitente else None)
     if ambiente not in ("homologacao", "producao"):
         problemas.append(f"ambiente inválido: {ambiente!r}")
+    if versao is not None and versao not in (VERSAO_101, VERSAO_102):
+        problemas.append(f"versao inválida: {versao!r} (use {VERSAO_101} ou {VERSAO_102})")
     doc = limpar_autor(autor)
     if len(doc) not in (11, 14):
         problemas.append("autor deve ser um CNPJ (14) ou CPF (11)")
@@ -94,7 +99,8 @@ def montar_cancelamento(
     tipo, x_desc = MODOS[modo]
     momento = dh_evento or relogio.recuar(relogio.agora())
 
-    raiz = etree.Element(f"{{{NS}}}pedRegEvento", nsmap={None: NS}, versao="1.01")
+    raiz = etree.Element(f"{{{NS}}}pedRegEvento", nsmap={None: NS},
+                         versao=versao or versao_do_ambiente(ambiente))
     inf = _el(raiz, "infPedReg")
     inf.set("Id", f"PRE{ch}{tipo}")
     _el(inf, "tpAmb", "1" if ambiente == "producao" else "2")

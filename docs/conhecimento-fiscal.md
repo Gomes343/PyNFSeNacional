@@ -787,19 +787,21 @@ CNPJ: as notas que ele **emitiu**, as que **recebeu** como tomador e os **evento
 
 ## 19. ★ Os leiautes do XSD: produção (09/02/2026) × NT 009 (Release 1: 20/10/2026 · Release 2: 24/11/2026)
 
-Os pacotes oficiais de esquemas da DPS têm a **mesma** `versao="1.01"` — o atributo não diz qual
-vale. Quem diz é o **ambiente** (e o endpoint):
+Os pacotes oficiais de esquemas da DPS publicados até 07/12/2026 têm a **mesma** `versao="1.01"` —
+o atributo não diz qual vale. Quem diz é o **ambiente** (e o endpoint). Desde 07/12/2026 a
+homologação exige `versao="1.02"` (abaixo):
 
 | Pacote | Leiaute na lib | Onde vale |
 |---|---|---|
 | `nfse-esquemas_xsd-v1-01-20260209.zip` | `20260209` (`LEIAUTE_PRODUCAO`) | produção — os endpoints v1.01, inclusive depois de 07/12/2026 |
 | `esquemas_prod_restrita_20261020.zip` (Release 1 da NT 009) | `20261020` (`LEIAUTE_NT009`) | produção restrita de 31/10 a 24/11/2026; hoje, nenhum ambiente |
-| `esquemas-xsd-producao-restrita-20261124.zip` (Release 2 da NT 009) | `20261124` (`LEIAUTE_NT009_R2`) | produção restrita (homologação), desde 24/11/2026 |
+| `esquemas-xsd-producao-restrita-20261124.zip` (Release 2 da NT 009) | `20261124` (`LEIAUTE_NT009_R2`) | produção restrita (homologação) de 24/11 a 07/12/2026 |
+| (sem pacote publicado — o `20261124` com `versao="1.02"`) | `nt009-r3` (`LEIAUTE_NT009_R3`) | produção restrita (homologação), desde 07/12/2026 |
 
 Uma DPS que passa num é **E1235** nos outros. A lib escolhe pelo ambiente — homologação no
-`20261124`, produção no `20260209` — e a config pode forçar (`"leiaute": "20261124"`). O
-`20261020` segue aceito (por config, ou gravado por uma virada antiga), mas nenhum ambiente o
-aplica mais.
+`nt009-r3` (desde 07/12/2026; antes, `20261124`), produção no `20260209` — e a config pode forçar
+(`"leiaute": "nt009-r3"`). O `20261020` e o `20261124` seguem aceitos (por config, ou gravados por
+uma virada antiga, que a recusa do `versao` vira sozinha), mas nenhum ambiente os aplica mais.
 
 **O cronograma real (aviso do portal de 04/12/2026).** Os Releases 1, 2 e 3 da NT 009 entram em
 produção em **07/12/2026** — não em 01/12, como o portal anunciara em 29/10 —, e entram em
@@ -811,12 +813,53 @@ durante a transição, com descontinuação ainda sem data; a recomendação é 
 Consequência para a lib: na produção v1.01 nada troca de pacote em 07/12; a v1.02 é um leiaute
 novo, num endpoint novo, que entra aqui quando o pacote e as URLs saírem.
 
+**A homologação virou a v1.02 no MESMO endpoint (medido em 07/12/2026).** Neste dia a produção
+restrita (`sefin.producaorestrita.nfse.gov.br/SefinNacional`, o endereço de sempre) passou a
+recusar **toda** DPS com `versao="1.01"`: **E1235** *"The 'versao' attribute is invalid - The value
+'1.01' is invalid according to its datatype 'TVerNFSe' - The Pattern constraint failed"*. Não há
+endpoint novo na homologação. O que ela aceita:
+
+- a DPS **do Release 2** (a mesma estrutura do `20261124`: `indDest` no `infDPS`, `finNFSe`
+  obrigatório) com **`versao="1.02"`** — autorizada para um ME/EPP de João Pessoa e para um de
+  São Paulo (as duas canceladas em seguida pelo evento 1.02), sem mudar nada no `infDPS`. O `versao` fica na raiz `<DPS>`, fora do assinado;
+- o **pedido de evento** (`pedRegEvento`) também com `versao="1.02"`: o cancelamento em `1.01`
+  volta o mesmo E1235 do `TVerNFSe`, e em `1.02` é registrado;
+- a **chave nova** da §2.17: as 9 posições do código aleatório viram a **série da DPS (5)** + um
+  **código alfanumérico (4)** — ex. `…2612` `00002A7Z2` `0` para a série 2. As 36 primeiras posições
+  (até o AAMM) não mudam: o número e o emitente se leem igual (`chave.py`);
+- a NFS-e devolvida vem com `<NFSe versao="1.02">` e `verAplic` `SefinNacional_1.8.0`.
+
+O pacote OFICIAL de esquemas da v1.02 e as URLs dos endpoints novos de produção **não estavam no
+portal** em 07/12/2026 (Documentação Técnica e APIs conferidas à noite). Até saírem, a lib trata
+a v1.02 da homologação como o leiaute **`nt009-r3`** (`LEIAUTE_NT009_R3`): a DPS do Release 2 com
+`versao="1.02"`. O esquema que a suíte usa para ele (`tests/xsd/nt009-r3/`) **não é oficial**: é o
+`20261124` com o `TVerNFSe` trocado para `1\.02` (a única diferença que o SEFIN acusou). O
+`nt009-sn` passa a ser o `nt009-r3` mais os dois campos do Simples (também `1.02`): só será aceito
+num endpoint v1.02.
+
+| Leiaute | `versao` da DPS | Onde vale |
+|---|---|---|
+| `20260209` | `1.01` | produção, endpoints v1.01 (os de hoje) |
+| `20261020` / `20261124` | `1.01` | nenhum ambiente desde 07/12/2026 |
+| `nt009-r3` | `1.02` | homologação, desde 07/12/2026 (mesmo endpoint) |
+| `nt009-sn` | `1.02` | só por config (Release 4, 24/12/2026) |
+
+O pedido de evento segue o **ambiente**, não o leiaute: `1.02` na homologação, `1.01` na produção
+(o cancelamento vai ao endpoint, e o endpoint v1.01 da produção é o único de produção conhecido).
+A produção v1.02 (endpoints novos) entra quando as URLs saírem: ali a DPS e o evento vão em `1.02`.
+
+A **virada automática** (abaixo) reconhece também esta recusa: E1235 citando o `TVerNFSe` (ou o
+atributo `versao`) troca de `versao` — de um leiaute `1.01` para o `nt009-r3`; do `nt009-r3` (ou do
+`nt009-sn`) para o de produção, o único `1.01` que algum endpoint ainda aplica.
+
 **A virada é automática (desde a 1.9.0).** No dia em que o SEFIN de um ambiente trocar de pacote,
 a DPS no leiaute antigo volta **E1235 citando o `finNFSe` ou o `indDest`** (as mensagens estão em
 `config.leiaute_recusado`). O `Emissor.emitir` então manda **a mesma DPS** (mesmo nDPS, mesmo Id)
 de novo, no leiaute que `config.outro_leiaute` tira da recusa, **uma vez só**:
 
-- da produção, vai ao da homologação de hoje (`20261124`);
+- da produção, vai ao da homologação de hoje (`nt009-r3`);
+- com a recusa citando o `TVerNFSe`/`versao` (07/12/2026), troca de `versao`: de um `1.01` ao
+  `nt009-r3`, de um `1.02` ao de produção;
 - de um da NT 009 com a recusa citando o `finNFSe`, volta à produção;
 - de um da NT 009 com a recusa citando **só** o `indDest` (o `finNFSe` passou: o SEFIN aplica a
   NT 009, mas o outro release), vai ao outro release — é o caso de quem gravou o `20261020`;

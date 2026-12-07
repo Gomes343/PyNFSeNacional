@@ -107,9 +107,23 @@ def test_pedido_por_cpf():
                                                          autor="111.444.777-35")
 
 
+def test_a_versao_do_pedido_segue_o_ambiente():
+    """07/12/2026: a homologação recusa o pedRegEvento 1.01 (E1235 TVerNFSe), como a DPS; a
+    produção segue no 1.01 até os endpoints novos. Explícito vence o ambiente."""
+    assert 'versao="1.01"' in _pedido(ambiente="producao")
+    assert 'versao="1.02"' in _pedido(ambiente="homologacao")
+    assert 'versao="1.02"' in _pedido(ambiente="producao", versao="1.02")
+    assert 'versao="1.01"' in _pedido(ambiente="homologacao", versao="1.01")
+    # só a raiz muda: o infPedReg (o que se assina) é o mesmo nas duas versões
+    a = _pedido(ambiente="producao", versao="1.01")
+    b = _pedido(ambiente="producao", versao="1.02")
+    assert a.replace('versao="1.01"', 'versao="1.02"', 1) == b
+
+
 @pytest.mark.parametrize("kw", [
     {"justificativa": "curta demais"}, {"justificativa": "x" * 256}, {"motivo": 3},
     {"modo": "outro"}, {"chave": "123"}, {"ambiente": "teste"}, {"autor": "123"},
+    {"versao": "1.03"}, {"versao": "1.0"},
 ])
 def test_pedido_invalido(kw):
     with pytest.raises(ConfigError):

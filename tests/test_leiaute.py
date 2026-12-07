@@ -1,10 +1,10 @@
 """Os leiautes do XSD da DPS (§19): cada DPS que a lib monta, contra o esquema OFICIAL.
 
 O SEFIN de produção aplica o pacote de 09/02/2026; a homologação (produção restrita) aplicou o de
-20/10/2026 (Release 1 da NT 009) de 31/10 a 24/11/2026 e aplica o de 24/11/2026 (Release 2) desde
-então. Todos têm a mesma `versao="1.01"`. Os esquemas estão em `tests/xsd/` (ver o README de
-lá). Aqui a prova é de esquema: uma DPS que não passa no XSD é E1235 no SEFIN, sem chegar a regra
-de negócio nenhuma.
+20/10/2026 (Release 1 da NT 009) de 31/10 a 24/11/2026 e o de 24/11/2026 (Release 2) até
+07/12/2026, quando passou a exigir `versao="1.02"` (o `nt009-r3`; os pacotes publicados dizem
+1.01). Os esquemas estão em `tests/xsd/` (ver o README de lá). Aqui a prova é de esquema: uma
+DPS que não passa no XSD é E1235 no SEFIN, sem chegar a regra de negócio nenhuma.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from pynfsenacional import dps
 from pynfsenacional.config import (
     LEIAUTE_NT009,
     LEIAUTE_NT009_R2,
+    LEIAUTE_NT009_R3,
     LEIAUTE_NT009_SN,
     LEIAUTE_PRODUCAO,
     LEIAUTES,
@@ -165,6 +166,27 @@ def test_cada_leiaute_e_recusado_pelo_esquema_do_outro(cfg):
                                               LEIAUTE_NT009))
 
 
+@pytest.mark.parametrize("leiaute,versao", [
+    (LEIAUTE_PRODUCAO, "1.01"), (LEIAUTE_NT009, "1.01"), (LEIAUTE_NT009_R2, "1.01"),
+    (LEIAUTE_NT009_R3, "1.02"), (LEIAUTE_NT009_SN, "1.02"),
+])
+def test_a_versao_da_dps_e_a_do_leiaute(leiaute, versao):
+    """07/12/2026: a homologação recusa versao="1.01" (E1235 TVerNFSe) e aceita a mesma DPS do
+    Release 2 com 1.02. A versão fica na raiz, fora do infDPS assinado."""
+    raiz = etree.fromstring(_montar("simples", "cpf", leiaute).encode())
+    assert raiz.get("versao") == versao
+
+
+@pytest.mark.parametrize("cfg", ["simples", "mei", "regular_ibscbs"])
+def test_r2_e_r3_so_diferem_na_versao(cfg):
+    """O nt009-r3 é o Release 2 com versao="1.02": o infDPS é o mesmo, e cada esquema recusa a
+    versão do outro (o controle negativo da virada por versão)."""
+    r2, r3 = _montar(cfg, "cpf", LEIAUTE_NT009_R2), _montar(cfg, "cpf", LEIAUTE_NT009_R3)
+    assert r2.replace('versao="1.01"', 'versao="1.02"', 1) == r3
+    assert any("versao" in e for e in _erros(r2, LEIAUTE_NT009_R3))
+    assert any("versao" in e for e in _erros(r3, LEIAUTE_NT009_R2))
+
+
 # ── O que muda na NT 009 ─────────────────────────────────────────────────────────────────────
 
 def _inf(xml: str) -> etree._Element:
@@ -256,7 +278,7 @@ def test_cnpj_alfanumerico_so_passa_no_esquema_da_nt009():
 
 def test_leiaute_padrao_e_o_do_ambiente():
     assert leiaute_do_ambiente("producao") == LEIAUTE_PRODUCAO
-    assert leiaute_do_ambiente("homologacao") == LEIAUTE_NT009_R2
+    assert leiaute_do_ambiente("homologacao") == LEIAUTE_NT009_R3      # desde 07/12/2026
     cfg = ClienteConfig.from_dict(copy.deepcopy(CONFIG_VALIDA))
     for ambiente in ("producao", "homologacao"):
         xml = dps.montar_dps(cfg, numero="1", valor="1", descricao="x", tomador=None,
@@ -293,7 +315,7 @@ def test_e1235_do_finnfse_aponta_o_outro_leiaute():
     codigo, msg = _E1235_PROD
     dica = _dica_leiaute(f"[{codigo}] {msg}", codigo, LEIAUTE_PRODUCAO)
     assert dica is not None and dica.startswith("[E1235] Falha no esquema")  # o código na frente
-    assert f'"leiaute": "{LEIAUTE_NT009_R2}"' in dica
+    assert f'"leiaute": "{LEIAUTE_NT009_R3}"' in dica
     dica = _dica_leiaute("[E1235] invalid child element 'finNFSe'", "E1235", LEIAUTE_NT009)
     assert dica is not None and f'"leiaute": "{LEIAUTE_PRODUCAO}"' in dica
 

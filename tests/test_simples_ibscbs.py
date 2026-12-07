@@ -23,6 +23,7 @@ from pynfsenacional.config import (
     ATIVIDADES_SN_NFSE,
     LEIAUTE_NT009,
     LEIAUTE_NT009_R2,
+    LEIAUTE_NT009_R3,
     LEIAUTE_NT009_SN,
     LEIAUTE_PRODUCAO,
     ClienteConfig,
@@ -100,12 +101,31 @@ def test_o_nt009_sn_e_o_release_2_com_os_dois_campos():
     """Fora os campos do Simples, a DPS do nt009-sn é a do Release 2 (o indDest no infDPS)."""
     inf = etree.fromstring(_montar(_sn(), LEIAUTE_NT009_SN).encode()).find(f"{{{NS}}}infDPS")
     assert inf.find(f"{{{NS}}}indDest") is not None
-    sem_campos = _montar(_cfg(cNBS="123019800", ibscbs=IBSCBS), LEIAUTE_NT009_R2)
-    assert _erros(sem_campos, LEIAUTE_NT009_SN) == []      # os dois são opcionais no esquema
+    # A base do nt009-sn é o nt009-r3 (o Release 2 em 1.02, §19): os dois são opcionais nele.
+    sem_campos = _montar(_cfg(cNBS="123019800", ibscbs=IBSCBS), LEIAUTE_NT009_R3)
+    assert _erros(sem_campos, LEIAUTE_NT009_SN) == []
+
+
+def test_o_esquema_nt009_r3_e_o_oficial_com_a_versao_1_02():
+    """A pasta nt009-r3/ é o pacote 20261124 byte a byte, fora a linha do TVerNFSe marcada."""
+    for nome in ("DPS_v1.01.xsd", "tiposComplexos_v1.01.xsd", "xmldsig-core-schema.xsd"):
+        assert (XSD / "nt009-r3" / nome).read_bytes() == (XSD / "20261124" / nome).read_bytes()
+    ts = (XSD / "nt009-r3" / "tiposSimples_v1.01.xsd").read_bytes().decode("utf-8")
+    assert _sem_versao_1_02(ts) == (XSD / "20261124" / "tiposSimples_v1.01.xsd").read_bytes(
+    ).decode("utf-8")
+
+
+def _sem_versao_1_02(texto: str) -> str:
+    """Desfaz a única linha que o nt009-r3 muda no tiposSimples (o TVerNFSe em 1.02)."""
+    texto, n = re.subn(r'<xs:pattern value="1\\.02"/><!-- \[nt009-r3 - NAO oficial\][^\r\n]*',
+                       r'<xs:pattern value="1\\.00|1\\.01"/>', texto)
+    assert n == 1
+    return texto
 
 
 def test_o_esquema_nt009_sn_e_o_oficial_mais_os_dois_campos():
-    """A pasta nt009-sn/ é o pacote 20261124 byte a byte, fora os blocos marcados NAO oficial."""
+    """A pasta nt009-sn/ é o pacote 20261124 byte a byte, fora os blocos marcados NAO oficial
+    (os dois campos do Simples e, como no nt009-r3, o TVerNFSe em 1.02)."""
     for nome in ("DPS_v1.01.xsd", "xmldsig-core-schema.xsd"):
         assert (XSD / "nt009-sn" / nome).read_bytes() == (XSD / "20261124" / nome).read_bytes()
     tc = (XSD / "nt009-sn" / "tiposComplexos_v1.01.xsd").read_bytes().decode("utf-8")
@@ -117,6 +137,7 @@ def test_o_esquema_nt009_sn_e_o_oficial_mais_os_dois_campos():
     ts = (XSD / "nt009-sn" / "tiposSimples_v1.01.xsd").read_bytes().decode("utf-8")
     ts, n = re.subn(r"\t<!-- \[nt009-sn - NAO oficial.*</xs:simpleType>\r\n", "", ts, flags=re.S)
     assert n == 1
+    ts = _sem_versao_1_02(ts)
     oficial = (XSD / "20261124" / "tiposSimples_v1.01.xsd").read_bytes().decode("utf-8")
     assert ts == oficial
 
@@ -225,5 +246,5 @@ def test_dica_quando_o_ambiente_ainda_nao_aplica_o_leiaute_novo():
     msg = "[E1235] Falha no esquema XML: elemento 'cAtvSN' não esperado"
     dica = _dica_leiaute(msg, "E1235", LEIAUTE_NT009_SN)
     assert dica is not None and dica.startswith("[E1235]")
-    assert f'"leiaute": "{LEIAUTE_NT009_R2}"' in dica
+    assert f'"leiaute": "{LEIAUTE_NT009_R3}"' in dica
     assert _dica_leiaute(msg, "E1235", LEIAUTE_NT009_R2) == msg   # sem o leiaute novo, sem dica

@@ -22,6 +22,7 @@ from pynfsenacional import ClienteConfig, Emissor
 from pynfsenacional.config import (
     LEIAUTE_NT009,
     LEIAUTE_NT009_R2,
+    LEIAUTE_NT009_R3,
     LEIAUTE_NT009_SN,
     LEIAUTE_PRODUCAO,
     leiaute_recusado,
@@ -40,6 +41,14 @@ MSG_R1_NO_R2 = ("[E1235] Falha no esquema XML: Element 'serv': This element is n
                 "Expected is ( indDest ).")
 MSG_R2_NO_R1 = ("[E1235] Falha no esquema XML: Element 'indDest': This element is not "
                 "expected. Expected is one of ( interm, serv ).")
+# A versão do leiaute (07/12/2026): a homologação passou a exigir versao="1.02" no MESMO
+# endpoint. A 1ª é a mensagem medida no SEFIN; a 2ª, a do libxml2 com o XSD do pacote.
+MSG_VERSAO_SEFIN = ("[E1235] Falha no esquema XML: The 'versao' attribute is invalid - The value "
+                    "'1.01' is invalid according to its datatype "
+                    "'http://www.sped.fazenda.gov.br/nfse:TVerNFSe' - The Pattern constraint "
+                    "failed.")
+MSG_VERSAO_LIBXML = ("[E1235] Falha no esquema XML: Element 'DPS', attribute 'versao': [facet "
+                     "'pattern'] The value '1.02' is not accepted by the pattern '1\\.00|1\\.01'.")
 
 XSD = Path(__file__).parent / "xsd"
 _ESQUEMAS: dict[str, etree.XMLSchema] = {}
@@ -53,10 +62,13 @@ def _esquema(leiaute: str) -> etree.XMLSchema:
 
 def leiaute_da_dps(inf: etree._Element) -> str:
     """De que pacote é a DPS: sem `finNFSe` no infDPS, produção; com ele e com o `indDest` no
-    infDPS, Release 2; só com o `finNFSe`, Release 1."""
+    infDPS, Release 2 (ou o nt009-r3, se a raiz diz `versao="1.02"`); só com o `finNFSe`,
+    Release 1."""
     if inf.find("{*}finNFSe") is None:
         return LEIAUTE_PRODUCAO
-    return LEIAUTE_NT009_R2 if inf.find("{*}indDest") is not None else LEIAUTE_NT009
+    if inf.find("{*}indDest") is None:
+        return LEIAUTE_NT009
+    return LEIAUTE_NT009_R3 if inf.getparent().get("versao") == "1.02" else LEIAUTE_NT009_R2
 
 
 class SefinDeUmLeiaute:
@@ -99,7 +111,8 @@ def _emitir(emissor, monkeypatch, fake):
 
 
 def test_reconhece_as_mensagens_medidas_e_as_do_indDest():
-    for msg in (MSG_ANTIGO_NO_NOVO, MSG_NOVO_NO_ANTIGO, MSG_R1_NO_R2, MSG_R2_NO_R1):
+    for msg in (MSG_ANTIGO_NO_NOVO, MSG_NOVO_NO_ANTIGO, MSG_R1_NO_R2, MSG_R2_NO_R1,
+                MSG_VERSAO_SEFIN, MSG_VERSAO_LIBXML):
         assert leiaute_recusado("E1235", msg)
     assert not leiaute_recusado("E1235", "toma incompleto (expected CAEPF, IM, xNome)")
     assert not leiaute_recusado("E0322", "finNFSe")          # outro código não é esquema
@@ -108,14 +121,19 @@ def test_reconhece_as_mensagens_medidas_e_as_do_indDest():
 
 
 @pytest.mark.parametrize("leiaute,msg,destino", [
-    (LEIAUTE_PRODUCAO, MSG_ANTIGO_NO_NOVO, LEIAUTE_NT009_R2),   # produção → a NT 009 de hoje
-    (LEIAUTE_PRODUCAO, None, LEIAUTE_NT009_R2),
+    (LEIAUTE_PRODUCAO, MSG_ANTIGO_NO_NOVO, LEIAUTE_NT009_R3),   # produção → a homologação de hoje
+    (LEIAUTE_PRODUCAO, None, LEIAUTE_NT009_R3),
     (LEIAUTE_NT009, MSG_NOVO_NO_ANTIGO, LEIAUTE_PRODUCAO),      # o finNFSe: volta à produção
     (LEIAUTE_NT009_R2, MSG_NOVO_NO_ANTIGO, LEIAUTE_PRODUCAO),
     (LEIAUTE_NT009_R2, None, LEIAUTE_PRODUCAO),
     (LEIAUTE_NT009, MSG_R1_NO_R2, LEIAUTE_NT009_R2),            # só o indDest: o outro release
     (LEIAUTE_NT009_R2, MSG_R2_NO_R1, LEIAUTE_NT009),
     (LEIAUTE_NT009_SN, MSG_R2_NO_R1, LEIAUTE_NT009),
+    (LEIAUTE_NT009_R2, MSG_VERSAO_SEFIN, LEIAUTE_NT009_R3),     # a versão: 1.01 → 1.02
+    (LEIAUTE_NT009, MSG_VERSAO_SEFIN, LEIAUTE_NT009_R3),
+    (LEIAUTE_PRODUCAO, MSG_VERSAO_SEFIN, LEIAUTE_NT009_R3),
+    (LEIAUTE_NT009_R3, MSG_VERSAO_LIBXML, LEIAUTE_PRODUCAO),    # 1.02 → o único 1.01 vivo
+    (LEIAUTE_NT009_SN, MSG_VERSAO_LIBXML, LEIAUTE_PRODUCAO),
 ])
 def test_para_onde_a_virada_vai(leiaute, msg, destino):
     assert outro_leiaute(leiaute, msg) == destino
@@ -142,27 +160,50 @@ def test_as_mensagens_daqui_sao_as_do_xsd_oficial(config, tmp_path, monkeypatch,
 
 def test_producao_virou_a_nota_sai_no_novo_e_o_proximo_ja_vai_direto(config, tmp_path,
                                                                       monkeypatch):
-    fake = SefinDeUmLeiaute(LEIAUTE_NT009_R2)
+    fake = SefinDeUmLeiaute(LEIAUTE_NT009_R3)
     nota = _emitir(Emissor(config, ambiente="producao", out_dir=tmp_path), monkeypatch, fake)
     assert nota.emitida and nota.erro_msg is None
     # a MESMA DPS (mesmo Id) foi duas vezes: antigo, recusado; novo, aceito
-    assert [lei for lei, _ in fake.enviados] == [LEIAUTE_PRODUCAO, LEIAUTE_NT009_R2]
+    assert [lei for lei, _ in fake.enviados] == [LEIAUTE_PRODUCAO, LEIAUTE_NT009_R3]
     assert fake.enviados[0][1] == fake.enviados[1][1]
-    assert (tmp_path / "leiaute_producao.txt").read_text() == LEIAUTE_NT009_R2
+    assert (tmp_path / "leiaute_producao.txt").read_text() == LEIAUTE_NT009_R3
 
     # outra emissão (outro processo, mesmo out_dir): já sai no novo, sem a recusa
-    fake2 = SefinDeUmLeiaute(LEIAUTE_NT009_R2)
+    fake2 = SefinDeUmLeiaute(LEIAUTE_NT009_R3)
     nota2 = _emitir(Emissor(config, ambiente="producao", out_dir=tmp_path), monkeypatch, fake2)
     assert nota2.emitida
-    assert [lei for lei, _ in fake2.enviados] == [LEIAUTE_NT009_R2]
+    assert [lei for lei, _ in fake2.enviados] == [LEIAUTE_NT009_R3]
 
 
-def test_homologacao_sai_no_release_2(config, tmp_path, monkeypatch):
-    fake = SefinDeUmLeiaute(LEIAUTE_NT009_R2)
+def test_homologacao_sai_no_nt009_r3(config, tmp_path, monkeypatch):
+    fake = SefinDeUmLeiaute(LEIAUTE_NT009_R3)
     nota = _emitir(Emissor(config, ambiente="homologacao", out_dir=tmp_path), monkeypatch, fake)
     assert nota.emitida
-    assert [lei for lei, _ in fake.enviados] == [LEIAUTE_NT009_R2]
+    assert [lei for lei, _ in fake.enviados] == [LEIAUTE_NT009_R3]
     assert not (tmp_path / "leiaute_homologacao.txt").exists()
+
+
+@pytest.mark.parametrize("gravado", [LEIAUTE_NT009, LEIAUTE_NT009_R2])
+def test_release_1_01_gravado_vira_para_o_1_02(config, tmp_path, monkeypatch, gravado):
+    """Quem gravou um pacote 1.01 da NT 009 (uma virada de antes de 07/12/2026) e a homologação
+    já exige a 1.02: a recusa cita o `versao`, e a virada vai ao nt009-r3."""
+    (tmp_path / "leiaute_homologacao.txt").write_text(gravado)
+    fake = SefinDeUmLeiaute(LEIAUTE_NT009_R3)
+    nota = _emitir(Emissor(config, ambiente="homologacao", out_dir=tmp_path), monkeypatch, fake)
+    assert nota.emitida
+    enviados = [lei for lei, _ in fake.enviados]
+    assert enviados[-1] == LEIAUTE_NT009_R3 and len(enviados) == 2
+    assert (tmp_path / "leiaute_homologacao.txt").read_text() == LEIAUTE_NT009_R3
+
+
+def test_producao_que_recusar_a_1_02_volta_a_1_01(config, tmp_path, monkeypatch):
+    """Gravado o nt009-r3 na produção e o SEFIN de lá ainda só aceita 1.01: volta ao de produção."""
+    (tmp_path / "leiaute_producao.txt").write_text(LEIAUTE_NT009_R3)
+    fake = SefinDeUmLeiaute(LEIAUTE_PRODUCAO)
+    nota = _emitir(Emissor(config, ambiente="producao", out_dir=tmp_path), monkeypatch, fake)
+    assert nota.emitida
+    assert [lei for lei, _ in fake.enviados] == [LEIAUTE_NT009_R3, LEIAUTE_PRODUCAO]
+    assert (tmp_path / "leiaute_producao.txt").read_text() == LEIAUTE_PRODUCAO
 
 
 def test_release_1_gravado_vira_para_o_release_2(config, tmp_path, monkeypatch):
@@ -197,10 +238,10 @@ def test_a_virada_de_volta_tambem_e_seguida(config, tmp_path, monkeypatch):
 def test_recusa_de_negocio_no_novo_leiaute_ainda_prova_a_virada(config, tmp_path, monkeypatch):
     """O esquema passou e uma regra recusou a nota: o leiaute é o certo, o erro é o da regra."""
     recusa = RespostaSefin(ok=False, erro_codigo="E0312", erro_msg="regra qualquer")
-    fake = SefinDeUmLeiaute(LEIAUTE_NT009_R2, depois=recusa)
+    fake = SefinDeUmLeiaute(LEIAUTE_NT009_R3, depois=recusa)
     nota = _emitir(Emissor(config, ambiente="producao", out_dir=tmp_path), monkeypatch, fake)
     assert not nota.emitida and nota.erro_msg.startswith("[E0312]")
-    assert (tmp_path / "leiaute_producao.txt").read_text() == LEIAUTE_NT009_R2
+    assert (tmp_path / "leiaute_producao.txt").read_text() == LEIAUTE_NT009_R3
 
 
 def test_nenhum_dos_dois_passa_nao_grava_e_nao_insiste(config, tmp_path, monkeypatch):

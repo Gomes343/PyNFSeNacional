@@ -50,15 +50,24 @@ LEIAUTE_NT009_R2 = "20261124"
 # então só entra quando a config o FORÇA. Quando o pacote oficial sair, ele ganha a data do pacote
 # e passa a ser o do ambiente que o aplicar.
 LEIAUTE_NT009_SN = "nt009-sn"
-LEIAUTES = (LEIAUTE_PRODUCAO, LEIAUTE_NT009, LEIAUTE_NT009_R2, LEIAUTE_NT009_SN)
+# A v1.02 que a homologação aplica desde 07/12/2026, no MESMO endpoint (§19): a DPS do Release 2
+# com `versao="1.02"` — o SEFIN recusa toda DPS em 1.01 (E1235 do TVerNFSe). O pacote oficial da
+# v1.02 não tinha saído nesse dia: quando sair, este leiaute ganha a data dele.
+LEIAUTE_NT009_R3 = "nt009-r3"
+LEIAUTES = (LEIAUTE_PRODUCAO, LEIAUTE_NT009, LEIAUTE_NT009_R2, LEIAUTE_NT009_R3,
+            LEIAUTE_NT009_SN)
 # Os que têm a ESTRUTURA da NT 009 (finNFSe no infDPS, xDescServ no fim do cServ, CST em trib).
-LEIAUTES_NT009 = (LEIAUTE_NT009, LEIAUTE_NT009_R2, LEIAUTE_NT009_SN)
+LEIAUTES_NT009 = (LEIAUTE_NT009, LEIAUTE_NT009_R2, LEIAUTE_NT009_R3, LEIAUTE_NT009_SN)
 # Os do Release 2 (§19): indDest no infDPS, logo depois do toma, e o comExt sem o vServMoeda, com
 # nFatura/vFatura/nContCambio e o nDUIMP/nDUE no lugar do nDI/nRE (§22).
-LEIAUTES_R2 = (LEIAUTE_NT009_R2, LEIAUTE_NT009_SN)
-# Os pacotes OFICIAIS: os únicos para onde a virada vai e os únicos que ela grava.
-LEIAUTES_OFICIAIS = (LEIAUTE_PRODUCAO, LEIAUTE_NT009, LEIAUTE_NT009_R2)
-_LEIAUTE_DO_AMBIENTE = {"producao": LEIAUTE_PRODUCAO, "homologacao": LEIAUTE_NT009_R2}
+LEIAUTES_R2 = (LEIAUTE_NT009_R2, LEIAUTE_NT009_R3, LEIAUTE_NT009_SN)
+# Os que algum SEFIN aplicou de verdade: os únicos para onde a virada vai e os únicos que ela grava.
+LEIAUTES_OFICIAIS = (LEIAUTE_PRODUCAO, LEIAUTE_NT009, LEIAUTE_NT009_R2, LEIAUTE_NT009_R3)
+_LEIAUTE_DO_AMBIENTE = {"producao": LEIAUTE_PRODUCAO, "homologacao": LEIAUTE_NT009_R3}
+# O atributo `versao` da raiz <DPS> (§19). Fica FORA do infDPS assinado: trocar não muda o C14N.
+VERSAO_101 = "1.01"
+VERSAO_102 = "1.02"
+LEIAUTES_102 = (LEIAUTE_NT009_R3, LEIAUTE_NT009_SN)
 
 # NT 009 §2.4 (Anexo VI v1.04.02): o Simples no IBS/CBS. Valem só para o ME/EPP (opSimpNac=3);
 # a NT prevê também o optante pendente (opSimpNac=4), que esta lib ainda não emite.
@@ -74,6 +83,27 @@ def leiaute_do_ambiente(ambiente: str) -> str:
     return _LEIAUTE_DO_AMBIENTE.get(ambiente, LEIAUTE_PRODUCAO)
 
 
+def versao_do_leiaute(leiaute: str) -> str:
+    """O `versao` da raiz <DPS> no `leiaute` (§19): 1.02 no nt009-r3 e no nt009-sn, 1.01 nos
+    pacotes publicados até 07/12/2026."""
+    return VERSAO_102 if leiaute in LEIAUTES_102 else VERSAO_101
+
+
+def versao_do_ambiente(ambiente: str) -> str:
+    """O `versao` que o SEFIN do ambiente exige hoje — o do pedido de evento, que não tem leiaute
+    próprio e vai ao endpoint (§19): 1.02 na homologação, 1.01 nos endpoints v1.01 da produção."""
+    return versao_do_leiaute(leiaute_do_ambiente(ambiente))
+
+
+def _recusa_de_versao(msg: str | None) -> bool:
+    """O E1235 que recusa o atributo `versao` (07/12/2026, §19): "The 'versao' attribute is
+    invalid … datatype 'TVerNFSe' - The Pattern constraint failed" (o validador do SEFIN) ou
+    "attribute 'versao': [facet 'pattern']" (o libxml2, com o XSD do pacote)."""
+    texto = msg or ""
+    return ("TVerNFSe" in texto or "'versao' attribute" in texto
+            or "attribute 'versao'" in texto)
+
+
 def leiaute_recusado(codigo: str | None, msg: str | None) -> bool:
     """A recusa diz que o SEFIN aplica OUTRO pacote do XSD (§19)? É o E1235 que cita um dos
     elementos que mudam de lugar entre eles:
@@ -84,20 +114,27 @@ def leiaute_recusado(codigo: str | None, msg: str | None) -> bool:
       • `indDest` — no Release 2 (20261124) ele sai do grupo IBSCBS e vira obrigatório no
         `infDPS`, depois do `toma`: a DPS do Release 1 para no `serv` ("Expected is (indDest)") e
         a do Release 2 num esquema sem ele, no próprio `indDest` (conferido contra os XSDs).
+      • `versao` (`TVerNFSe`) — desde 07/12/2026 a homologação só aceita a DPS em 1.02, no mesmo
+        endpoint; a produção v1.01 só aceita 1.01.
     Recusa de esquema não cria nota: mandar de novo, no outro leiaute, não duplica nada."""
     texto = msg or ""
-    return codigo == "E1235" and ("finNFSe" in texto or "indDest" in texto)
+    return codigo == "E1235" and ("finNFSe" in texto or "indDest" in texto
+                                  or _recusa_de_versao(texto))
 
 
 def outro_leiaute(leiaute: str, msg: str | None = None) -> str:
     """O pacote para onde a virada vai quando o SEFIN recusa o `leiaute` (§19):
-      • do de produção, o da homologação de hoje (Release 2, 20261124);
+      • com a recusa citando o `versao` (TVerNFSe): o de outra versão — de um 1.01, o nt009-r3
+        (a homologação de hoje); de um 1.02, o de produção (o único 1.01 que algum SEFIN aplica);
+      • do de produção, o da homologação de hoje (nt009-r3);
       • de um da NT 009 com a recusa citando só o `indDest` (o `finNFSe` passou, então o SEFIN
         aplica a NT 009, mas o outro release): o outro release;
       • de um da NT 009 com a recusa citando o `finNFSe` (ou sem mensagem): o de produção."""
-    if leiaute not in LEIAUTES_NT009:
-        return LEIAUTE_NT009_R2
     texto = msg or ""
+    if _recusa_de_versao(texto):
+        return LEIAUTE_PRODUCAO if leiaute in LEIAUTES_102 else LEIAUTE_NT009_R3
+    if leiaute not in LEIAUTES_NT009:
+        return LEIAUTE_NT009_R3
     if "indDest" in texto and "finNFSe" not in texto:
         return LEIAUTE_NT009 if leiaute in LEIAUTES_R2 else LEIAUTE_NT009_R2
     return LEIAUTE_PRODUCAO
