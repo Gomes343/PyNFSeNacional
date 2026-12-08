@@ -115,7 +115,7 @@ Cada prestador é descrito por um JSON. Campos marcados ★ são **obrigatórios
     "cTribMun": "001",                // ★ Código de Tributação MUNICIPAL (desdobro do município)
     "descricao_padrao": "Serviço Prestado",
     "tributos": {
-      "pTotTribSN": "6.00"            // ★ se Simples: % efetiva do Simples Nacional
+      "pTotTribSN": "6.00"            // ★ se Simples: % NOMINAL da faixa do Simples (Anexo × RBT12) — FAQ NFS-e 20.5: nunca a efetiva
       // "tribISSQN": 1,             //   opcional (default 1 = tributável)
       // "tpRetISSQN": 1             //   opcional (default 1 = não retido)
     }
@@ -140,7 +140,7 @@ Cada prestador é descrito por um JSON. Campos marcados ★ são **obrigatórios
 | Regime: `opSimpNac` / `regApTribSN` | contabilidade (Simples? MEI ou ME/EPP? qual apuração?) |
 | `cTribNac` (6 díg) | item da LC116 da atividade (mesmo código usado no portal hoje) |
 | `cTribMun` (desdobro municipal) | o que o município administra p/ aquele `cTribNac` (§4) |
-| `pTotTribSN` (% Simples) | alíquota efetiva do Simples (contabilidade) |
+| `pTotTribSN` (% Simples) | alíquota **nominal** da faixa do Simples (Anexo × RBT12; FAQ NFS-e 20.5 — nunca a efetiva) |
 | Inscrição Municipal | **o CNC decide, por CNPJ** — não é "por município" (§10) |
 
 ### Pego automaticamente pelo SEFIN (NÃO enviar)
@@ -183,7 +183,7 @@ A regra de cada erro é **fiscal**, vale para qualquer linguagem. A "Solução" 
 | **E0312** | "código não administrado pelo município" | mandava só `cTribNac` | enviar **`cTribNac` + `cTribMun`** (o município administra a COMBINAÇÃO) |
 | **E0128** | "endereço do prestador não deve ser informado" | prestador=emitente (`tpEmit=1`) | **omitir** o endereço do prestador (SEFIN puxa do cadastro) |
 | **E0121** | "nome/razão do prestador não deve ser informado" | idem | **omitir** o nome — bloco do prestador = só CNPJ + regime |
-| **E0712** | "ME/EPP: `indTotTrib` não pode ser informado" | **ME/EPP** (`opSimpNac=3`) não usa `indTotTrib` | ME/EPP → **`totTrib/pTotTribSN`** (% efetiva do SN). ⚠️ **MEI (`opSimpNac=2`) é o oposto**: usa `indTotTrib=0` (Decreto 8.264/2014) — ver §3 "MEI" |
+| **E0712** | "ME/EPP: `indTotTrib` não pode ser informado" | **ME/EPP** (`opSimpNac=3`) não usa `indTotTrib` | ME/EPP → **`totTrib/pTotTribSN`** (% nominal da faixa do SN, FAQ 20.5). ⚠️ **MEI (`opSimpNac=2`) é o oposto**: usa `indTotTrib=0` (Decreto 8.264/2014) — ver §3 "MEI" |
 | **E1235** | "trib sem `totTrib`" | `totTrib` é obrigatório | sempre enviar `totTrib` (`pTotTribSN` p/ Simples; `indTotTrib` p/ não optante) |
 | **E1235** | "Pattern TSCodTribNac" | `cTribNac` com 9 díg | `cTribNac` é **6 díg**; o desdobro vai em `cTribMun` |
 | **E1235** | "Falha no esquema (verAplic)" | `verAplic` > 20 chars | **`verAplic` ≤ 20** caracteres |

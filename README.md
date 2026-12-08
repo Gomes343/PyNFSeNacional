@@ -241,7 +241,7 @@ Cada prestador é descrito por um **JSON puro**. Comece copiando o exemplo anota
                                         //   REJEITA o campo (E0315): deixe "" e ele é omitido
     "descricao_padrao": "Serviço Prestado",
     "tributos": {
-      "pTotTribSN": "6.00",             // ★ se Simples ME/EPP: % efetiva do Simples Nacional
+      "pTotTribSN": "6.00",             // ★ se Simples ME/EPP: % NOMINAL da faixa do Simples (Anexo × RBT12) — FAQ NFS-e 20.5: nunca a efetiva
       "piscofins_cst": "08"             //   CST do PIS/COFINS: "08"=sem incidência (default),
                                         //   "00"=nenhum. Confira no XML do próprio contribuinte
       // "tpRetISSQN": 2,               //   ISS retido pelo tomador (por NOTA — §15)
@@ -273,7 +273,7 @@ Cada prestador é descrito por um **JSON puro**. Comece copiando o exemplo anota
 | **`cTribNac`** (6 díg) | item da LC116 da atividade (mesmo código do portal) |
 | **`cTribMun`** (desdobro) | o que o município administra p/ aquele `cTribNac` (alguns não usam) |
 | **Inscrição Municipal** | **o CNC do município, por CNPJ** — não é "por cidade" ([§10](docs/conhecimento-fiscal.md)) |
-| **`pTotTribSN`** (% Simples) | alíquota efetiva do Simples (contabilidade) |
+| **`pTotTribSN`** (% Simples) | alíquota **nominal** da faixa do Simples (Anexo × RBT12; FAQ NFS-e 20.5 — nunca a efetiva) |
 
 > 🔒 **Nada sensível vai para o git.** O `.pfx`, as configs reais (`config/`) e os XML/PDF de notas são
 > ignorados por padrão (ver [`.gitignore`](.gitignore)). Os dados de exemplo são **fictícios**.
