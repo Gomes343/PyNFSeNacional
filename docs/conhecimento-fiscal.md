@@ -937,6 +937,11 @@ transição, **sem data de descontinuação** (a recomendação do portal é ade
 - **Cancelamento**: o `pedRegEvento` sai na versão do leiaute da config e vai ao endpoint dela.
   Para a nota emitida na OUTRA versão, `Emissor.cancelar(..., versao="1.01")`. Se uma nota 1.01 se
   cancela pelo `/v2` (ou o contrário) ainda não foi medido.
+- **Provado em produção em 09/12/2026** (ME/EPP de São Paulo, Simples, tomador CPF, R$ 1,00): a DPS
+  `versao="1.02"` no `20261208` foi autorizada pelo `/v2` (cStat 100; a NFS-e volta com
+  `versao="1.02"` e a **chave no formato novo** da §2.17, terminando em série + código alfanumérico),
+  e o cancelamento direto (e101101, `pedRegEvento` 1.02) foi registrado pelo mesmo `/v2` 19 s depois.
+  Sem o grupo IBS/CBS (o Simples só o informa a partir de 2027), sem recusa.
 - O leiaute `20261208` é o que a lib chamou de **`nt009-r3`** de 07 a 09/12/2026 (antes do pacote
   sair); o nome velho segue aceito na config e no arquivo da virada.
 - O pacote oficial difere do `nt009-r3` de teste só no que a lib não monta — `emitRepres`

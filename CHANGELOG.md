@@ -10,7 +10,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 A **v1.02 chega à produção**. Em 08/12/2026 (~20h) as Releases 1, 2 e 3 da NT 009 entraram em
 produção em endpoints NOVOS (`https://sefin.nfse.gov.br/v2`), que só aceitam a v1.02; os de sempre
 seguem na v1.01 sem data de descontinuação. O padrão da produção **não muda** (v1.01, byte a byte):
-a config passa à v1.02 com `"leiaute": "20261208"`.
+a config passa à v1.02 com `"leiaute": "20261208"`. Provado em produção em 09/12/2026: emissão
+autorizada pelo `/v2` (chave no formato novo) e cancelamento direto registrado pelo mesmo endpoint.
 
 ### Adicionado
 - **`sefin.ENDPOINTS_V102` e `resolver_endpoint(..., versao=)`; `SefinClient(..., versao=)`:** a

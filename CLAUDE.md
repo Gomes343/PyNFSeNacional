@@ -200,7 +200,8 @@ config, com XSD de teste NÃO oficial em `tests/xsd/nt009-sn/` = o `20261124` + 
 falta o pacote oficial do **Release 4 (24/12/2026)** (trocar a pasta e dar ao leiaute a data dele),
 o optante pendente (`opSimpNac=4`) e os casos não cobertos do grupo; (3) reportar o classifier de
 licença errado upstream; (4) a **v1.02 na produção** (1.12.0, por config `"leiaute": "20261208"`):
-falta a 1ª emissão real em `/v2`, medir se a nota 1.01 se cancela pelo `/v2` (e o contrário) e,
+1ª emissão real em `/v2` + cancelamento direto PROVADOS em 09/12/2026 (§19); falta medir se a nota
+1.01 se cancela pelo `/v2` (e o contrário) e,
 provado, tornar o `20261208` o padrão da produção antes da descontinuação da v1.01 (sem data;
 adequar até 01/01/2027); (5) evento de substituição.
 
