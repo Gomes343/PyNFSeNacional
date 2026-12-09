@@ -87,3 +87,8 @@ def pfx_teste(tmp_path: Path) -> tuple[Path, str]:
     caminho = tmp_path / "teste.pfx"
     caminho.write_bytes(gerar_pfx_teste(senha))
     return caminho, senha
+
+
+def dps_xsd(pasta: Path) -> str:
+    """O DPS_v1.0X.xsd de uma pasta de `tests/xsd/` (a v1.02 nomeia os arquivos _v1.02)."""
+    return str(next(pasta.glob("DPS_v1.0*.xsd")))

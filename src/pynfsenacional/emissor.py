@@ -30,9 +30,11 @@ from .config import (
     ConfigError,
     leiaute_do_ambiente,
     leiaute_recusado,
+    normalizar_leiaute,
     outro_leiaute,
     validar_retencao,
     validar_tomador,
+    versao_do_leiaute,
 )
 
 # A lib só EMITE logs; quem configura handler/nível é a aplicação (a CLI faz no --verbose).
@@ -196,7 +198,8 @@ class Emissor:
                          self.cfg.servico.cNBS, r2=self._leiaute() in LEIAUTES_R2)
                      + _imovel.validar_imovel(                 # §23
                          imovel, self.cfg.servico, valor,
-                         nt009=self._leiaute() in LEIAUTES_NT009))
+                         nt009=self._leiaute() in LEIAUTES_NT009,
+                         max_ajustes=_imovel.max_ajustes(self._leiaute())))
         if self.ambiente not in ("homologacao", "producao"):
             problemas.append(
                 f"ambiente inválido: {self.ambiente!r} (use 'homologacao' ou 'producao')"
@@ -211,7 +214,18 @@ class Emissor:
 
         do_contador = numero is None
         numero = numero or self._proximo_numero()
-        cliente = self._sefin_client()
+        leiaute = self._leiaute()
+        # Na produção a versão do leiaute escolhe o endpoint (§19: 1.01 → /SefinNacional,
+        # 1.02 → /v2), e a idempotência pergunta ao mesmo endpoint que vai receber a DPS.
+        clientes: dict[str, sefin.SefinClient] = {}
+
+        def cliente_de(lei: str) -> sefin.SefinClient:
+            v = versao_do_leiaute(lei)
+            if v not in clientes:
+                clientes[v] = self._sefin_client(v)
+            return clientes[v]
+
+        cliente = cliente_de(leiaute)
 
         # Idempotência: se a DPS já foi emitida, não reemite — recupera a nota (§5).
         for _ in range(MAX_NUMEROS_PULADOS + 1):
@@ -244,9 +258,8 @@ class Emissor:
             xml_assinado = assinatura.assinar_dps(
                 xml, pkcs12_data=self._pkcs12(), senha=self.cfg.certificado.senha,
             )
-            return cliente.emitir(xml_assinado)
+            return cliente_de(leiaute).emitir(xml_assinado)
 
-        leiaute = self._leiaute()
         resp = enviar(leiaute)
         # A VIRADA DE LEIAUTE (§19): o SEFIN trocou de pacote do XSD antes da lib. A recusa de
         # esquema não cria nota, então a mesma DPS (mesmo nDPS, mesmo Id) vai de novo no outro
@@ -290,7 +303,7 @@ class Emissor:
     def consultar(self, chave: str) -> Nota | None:
         """A NFS-e da `chave`, com o XML (para o DANFSe); None se a chave não existe."""
         ch = _chave.limpar(chave)
-        xml = self._sefin_client().consultar_nfse(ch)
+        xml = self._sefin_client(self._versao()).consultar_nfse(ch)
         if xml is None:
             return None
         return Nota(status="ok", emitida=True, id_cliente=self.cfg.id, chave_acesso=ch,
@@ -299,7 +312,8 @@ class Emissor:
     def cancelar(self, chave: str, *, justificativa: str, motivo: int = 1,
                  modo: str = "direto",
                  prazo_s: float | None = PRAZO_CANCELAMENTO_S,
-                 conferir_emitente: bool = True) -> ResultadoEvento:
+                 conferir_emitente: bool = True,
+                 versao: str | None = None) -> ResultadoEvento:
         """Cancela a NFS-e (`modo="direto"`, e101101) ou pede a análise fiscal do
         cancelamento (`modo="analise"`, e101103 — para municípios que não aceitam o direto).
 
@@ -318,20 +332,24 @@ class Emissor:
         evento da produção não acha, logo depois, um cancelamento recém-registrado).
 
         `conferir_emitente=False` aceita a chave de outro emitente (pedido por procuração,
-        autor ≠ emitente) — se a SEFIN aceita, decide ela."""
+        autor ≠ emitente) — se a SEFIN aceita, decide ela.
+
+        `versao`: a do pedido de evento e a do endpoint (§19) — None = a do leiaute desta config
+        (na produção, 1.02 vai a /v2). Para a nota emitida na OUTRA versão, informe a dela."""
         if self.ambiente not in ("homologacao", "producao"):
             raise ConfigError(f"ambiente inválido: {self.ambiente!r}")
         ch = _chave.limpar(chave)
+        versao = versao or self._versao()
         xml = eventos.montar_cancelamento(
             chave=ch, autor=self.cfg.prestador.cnpj, motivo=motivo,
             justificativa=justificativa, ambiente=self.ambiente, modo=modo,
-            conferir_emitente=conferir_emitente,
+            conferir_emitente=conferir_emitente, versao=versao,
         )
         assinado = assinatura.assinar_xml(xml, "infPedReg", pkcs12_data=self._pkcs12(),
                                           senha=self.cfg.certificado.senha)
         logger.info("cancelando id_cliente=%s ambiente=%s modo=%s", self.cfg.id,
                     self.ambiente, modo)
-        cliente = self._sefin_client()
+        cliente = self._sefin_client(versao)
         r = (cliente.registrar_evento(ch, assinado, prazo_s=prazo_s) if prazo_s is not None
              else cliente.registrar_evento(ch, assinado))
         erro_msg = f"[{r.erro_codigo}] {r.erro_msg}" if r.erro_codigo else r.erro_msg
@@ -425,9 +443,14 @@ class Emissor:
             visto = self._leiaute_path().read_text(encoding="utf-8").strip()
         except OSError:
             visto = ""
+        visto = normalizar_leiaute(visto)
         if visto in LEIAUTES_OFICIAIS:
             return visto
         return leiaute_do_ambiente(self.ambiente)
+
+    def _versao(self) -> str:
+        """A versão do leiaute desta config (§19) — a do pedido de evento e a do endpoint."""
+        return versao_do_leiaute(self._leiaute())
 
     def _gravar_leiaute(self, leiaute: str) -> None:
         """Guarda o leiaute que o SEFIN aceitou. Melhor esforço: sem gravar, a próxima emissão
@@ -477,10 +500,13 @@ class Emissor:
         certificado renovado no disco vale na próxima operação."""
         return Certificado(self.cfg.certificado).carregar().pkcs12_bytes()
 
-    def _sefin_client(self) -> sefin.SefinClient:
+    def _sefin_client(self, versao: str | None = None) -> sefin.SefinClient:
+        """`versao`: a do leiaute (§19) — escolhe o endpoint. None = o de sempre (o ADN e as
+        consultas de parametrização não mudam de endereço)."""
         return sefin.SefinClient(
             ambiente=self.ambiente,
             pkcs12_data=self._pkcs12(),
             senha=self.cfg.certificado.senha,
             codigo_municipio=self.cfg.prestador.codigo_municipio,
+            versao=versao,
         )

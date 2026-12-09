@@ -14,9 +14,10 @@ agrega. Protocolo (portado de uma implementação de referência em PHP, privada
   • Eventos (cancelamento): `POST {base}/nfse/{chave}/eventos` com `pedidoRegistroEventoXmlGZipB64`.
   • Distribuição DF-e (ADN): `GET {adn}/contribuintes/DFe/{NSU}?cnpjConsulta=…&lote=true`.
 
-Endpoints (docs/conhecimento-fiscal.md §1):
-  • produção:    https://sefin.nfse.gov.br/SefinNacional
-  • homologação: https://sefin.producaorestrita.nfse.gov.br/SefinNacional
+Endpoints (docs/conhecimento-fiscal.md §1 e §19):
+  • produção v1.01: https://sefin.nfse.gov.br/SefinNacional
+  • produção v1.02: https://sefin.nfse.gov.br/v2 (08/12/2026; mesmo contrato, outra base)
+  • homologação:    https://sefin.producaorestrita.nfse.gov.br/SefinNacional (1.02 desde 07/12/2026)
 """
 
 from __future__ import annotations
@@ -57,7 +58,18 @@ ENDPOINTS = {
     "homologacao": "https://sefin.producaorestrita.nfse.gov.br/SefinNacional",
 }
 
+# A v1.02 (NT 009, Releases 1–3) por ambiente (§19). Na produção ela mora em endpoints NOVOS desde
+# 08/12/2026 ~20h: o swagger de /v2 é o de /SefinNacional com outra `basePath` (conferido em
+# 09/12/2026), e cada um só aceita a sua versão. Na homologação a 1.02 tomou o endpoint de sempre.
+ENDPOINTS_V102 = {
+    "producao": "https://sefin.nfse.gov.br/v2",
+    "homologacao": "https://sefin.producaorestrita.nfse.gov.br/SefinNacional",
+}
+VERSAO_V102 = "1.02"
+
 # Ambiente de Dados Nacional — a "caixa postal" de documentos do CNPJ (distribuição DF-e).
+# O ADN de CONTRIBUINTES não tem /v2 (404 em /v2/contribuintes, medido em 09/12/2026): a caixa
+# segue em /contribuintes para as notas das duas versões.
 ENDPOINTS_ADN = {
     "producao": "https://adn.nfse.gov.br",
     "homologacao": "https://adn.producaorestrita.nfse.gov.br",
@@ -195,12 +207,19 @@ def _codigo_municipio(codigo: str | None) -> str:
     return mun
 
 
-def resolver_endpoint(ambiente: str, codigo_municipio: str | None = None) -> str:
-    """Resolve a base URL do SEFIN por ambiente, com override por município (IBGE)."""
+def resolver_endpoint(ambiente: str, codigo_municipio: str | None = None,
+                      versao: str | None = None) -> str:
+    """Resolve a base URL do SEFIN por ambiente, com override por município (IBGE).
+    `versao="1.02"` leva ao endpoint da v1.02 (§19: na produção, /v2); None ou "1.01", ao de
+    sempre. O endpoint próprio do município ganha de tudo."""
     if ambiente not in ENDPOINTS:
         raise ValueError(f"ambiente inválido: {ambiente!r} (use 'homologacao' ou 'producao')")
+    if versao not in (None, "1.01", VERSAO_V102):
+        raise ValueError(f"versao inválida: {versao!r} (use '1.01' ou '1.02')")
     if codigo_municipio and codigo_municipio in ENDPOINTS_MUNICIPIO:
         return ENDPOINTS_MUNICIPIO[codigo_municipio][ambiente]
+    if versao == VERSAO_V102:
+        return ENDPOINTS_V102[ambiente]
     return ENDPOINTS[ambiente]
 
 
@@ -342,10 +361,14 @@ class SefinClient:
                  senha: str, codigo_municipio: str | None = None,
                  timeout: float | tuple[float, float] = 60,
                  verificar_servidor: bool | str | None = None,
-                 pkcs12_data: bytes | None = None, prazo_total_s: float | None = None):
+                 pkcs12_data: bytes | None = None, prazo_total_s: float | None = None,
+                 versao: str | None = None):
         if (cert_pfx_path is None) == (pkcs12_data is None):
             raise ValueError("informe cert_pfx_path OU pkcs12_data (um dos dois)")
-        self.base_url = resolver_endpoint(ambiente, codigo_municipio).rstrip("/")
+        #: A versão do leiaute que este cliente fala (§19): escolhe o endpoint da SEFIN. None =
+        #: o endpoint de sempre (na produção, o v1.01).
+        self.versao = versao
+        self.base_url = resolver_endpoint(ambiente, codigo_municipio, versao).rstrip("/")
         self.adn_url = ENDPOINTS_ADN[ambiente]
         self.timeout = timeout
         self.prazo_total_s = prazo_total_s

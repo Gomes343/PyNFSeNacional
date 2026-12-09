@@ -796,11 +796,11 @@ homologação exige `versao="1.02"` (abaixo):
 | `nfse-esquemas_xsd-v1-01-20260209.zip` | `20260209` (`LEIAUTE_PRODUCAO`) | produção — os endpoints v1.01, inclusive depois de 07/12/2026 |
 | `esquemas_prod_restrita_20261020.zip` (Release 1 da NT 009) | `20261020` (`LEIAUTE_NT009`) | produção restrita de 31/10 a 24/11/2026; hoje, nenhum ambiente |
 | `esquemas-xsd-producao-restrita-20261124.zip` (Release 2 da NT 009) | `20261124` (`LEIAUTE_NT009_R2`) | produção restrita (homologação) de 24/11 a 07/12/2026 |
-| (sem pacote publicado — o `20261124` com `versao="1.02"`) | `nt009-r3` (`LEIAUTE_NT009_R3`) | produção restrita (homologação), desde 07/12/2026 |
+| `esquemas-xsd-v1.02-20261208.zip` (v1.02, Releases 1–3) | `20261208` (`LEIAUTE_NT009_R3` = `LEIAUTE_V102`; até 09/12/2026 chamado `nt009-r3`) | homologação desde 07/12/2026 e endpoints `/v2` da produção desde 08/12/2026 |
 
 Uma DPS que passa num é **E1235** nos outros. A lib escolhe pelo ambiente — homologação no
-`nt009-r3` (desde 07/12/2026; antes, `20261124`), produção no `20260209` — e a config pode forçar
-(`"leiaute": "nt009-r3"`). O `20261020` e o `20261124` seguem aceitos (por config, ou gravados por
+`20261208` (desde 07/12/2026; antes, `20261124`), produção no `20260209` — e a config pode forçar
+(`"leiaute": "20261208"`, que na produção vai aos endpoints `/v2`; abaixo). O `20261020` e o `20261124` seguem aceitos (por config, ou gravados por
 uma virada antiga, que a recusa do `versao` vira sozinha), mas nenhum ambiente os aplica mais.
 
 **O cronograma real (aviso do portal de 04/12/2026).** Os Releases 1, 2 e 3 da NT 009 entram em
@@ -829,7 +829,8 @@ endpoint novo na homologação. O que ela aceita:
   (até o AAMM) não mudam: o número e o emitente se leem igual (`chave.py`);
 - a NFS-e devolvida vem com `<NFSe versao="1.02">` e `verAplic` `SefinNacional_1.8.0`.
 
-O pacote OFICIAL de esquemas da v1.02 e as URLs dos endpoints novos de produção **não estavam no
+*(Histórico — resolvido em 09/12/2026 pelo pacote oficial `20261208` e pelos endpoints `/v2`, ver
+"A v1.02 na PRODUÇÃO" abaixo.)* O pacote OFICIAL de esquemas da v1.02 e as URLs dos endpoints novos de produção **não estavam no
 portal** em 07/12/2026 (Documentação Técnica e APIs conferidas à noite). Até saírem, a lib trata
 a v1.02 da homologação como o leiaute **`nt009-r3`** (`LEIAUTE_NT009_R3`): a DPS do Release 2 com
 `versao="1.02"`. O esquema que a suíte usa para ele (`tests/xsd/nt009-r3/`) **não é oficial**: é o
@@ -914,6 +915,37 @@ os dois campos. Só vira leiaute de verdade com o pacote do Release 4.
 o grupo IBS/CBS autorizada no leiaute novo (o E1235 sumiu), e com o grupo também (§8). As duas
 canceladas. O Release 2 (05/12/2026) está provado **contra o XSD oficial** (toda variante da suíte,
 inclusive locação e exportação), ainda **sem** emissão ao vivo na homologação.
+
+### A v1.02 na PRODUÇÃO: endpoints novos (08/12/2026)
+
+As Releases 1, 2 e 3 da NT 009 entraram em produção em **08/12/2026, ~20h**, em **endpoints
+novos**, que só aceitam a v1.02; os de sempre seguem na v1.01 (pacote 09/02/2026) durante a
+transição, **sem data de descontinuação** (a recomendação do portal é adequar até 01/01/2027).
+
+| | v1.01 (como antes) | v1.02 |
+|---|---|---|
+| SEFIN produção | `https://sefin.nfse.gov.br/SefinNacional` | `https://sefin.nfse.gov.br/v2` |
+| SEFIN homologação | — (recusa 1.01 desde 07/12) | `https://sefin.producaorestrita.nfse.gov.br/SefinNacional` |
+| ADN contribuintes (caixa DF-e) | `https://adn.nfse.gov.br/contribuintes` | o mesmo (`/v2/contribuintes` dá 404, 09/12/2026) |
+| esquema | `20260209` | `20261208` (o oficial `esquemas-xsd-v1.02-20261208`, o mesmo zip nos dois ambientes) |
+
+- **O contrato é o mesmo**: o swagger de `/v2` é o de `/SefinNacional` com outra `basePath`
+  (conferido em 09/12/2026, com mTLS — a página de documentação recusa sem certificado).
+- **Quem escolhe o endpoint é a versão do leiaute** (`sefin.resolver_endpoint(..., versao=)`):
+  `Emissor` pergunta a idempotência e envia no endpoint da versão do leiaute da config. Na
+  produção o padrão segue o `20260209` (v1.01); `"leiaute": "20261208"` leva a config à v1.02.
+- **Cancelamento**: o `pedRegEvento` sai na versão do leiaute da config e vai ao endpoint dela.
+  Para a nota emitida na OUTRA versão, `Emissor.cancelar(..., versao="1.01")`. Se uma nota 1.01 se
+  cancela pelo `/v2` (ou o contrário) ainda não foi medido.
+- O leiaute `20261208` é o que a lib chamou de **`nt009-r3`** de 07 a 09/12/2026 (antes do pacote
+  sair); o nome velho segue aceito na config e no arquivo da virada.
+- O pacote oficial difere do `nt009-r3` de teste só no que a lib não monta — `emitRepres`
+  (emissão por representação, opcional), `trib` opcional em `valores`, a ordem
+  `xTpDesconto`/`vDesconto` dos condomínios —, nos padrões da chave nova (§2.17: série 5 +
+  código alfanumérico 4) e dos Id de evento, e no teto do `gAjusteBCLocImoveis`: **10** por unidade
+  (era 1000). A lib aplica o 10 na v1.02 (`imovel.max_ajustes`).
+- A série da DPS (`TSSerieDPS`) na v1.02 é `[0-9]{1,4}|[0-8][0-9]{4}`: com 5 dígitos, não começa
+  em 9.
 
 ## 20. Atividade/Evento (`atvEvento`) — obrigatório no item 12 da lista
 

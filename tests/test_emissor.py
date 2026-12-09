@@ -84,7 +84,7 @@ def _contador(emissor):
 
 
 def _emitir(emissor, monkeypatch, fake, valor=Decimal("150.00"), **kw):
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     return emissor.emitir(valor=valor, descricao="Servico de teste", tomador=TOMADOR, **kw)
 
 
@@ -252,7 +252,7 @@ def test_ja_emitida_tomador_em_cnpj_recupera_e_nao_duplica(emissor, monkeypatch)
     """Até a 1.3.1, o tomador em `cnpj` fazia a própria nota achada parecer OUTRA: o contador
     pulava o número e a nota era enviada de novo."""
     fake = FakeSefin(existentes={1: (CHAVE, _xml_toma("CNPJ", CNPJ_TOMADOR))}, resp=_ok())
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     nota = emissor.emitir(valor=Decimal("150.00"), descricao="Servico de teste",
                           tomador={"cnpj": CNPJ_TOMADOR, "nome": "Empresa"})
     assert nota.status == "ja_emitida" and nota.chave_acesso == CHAVE
@@ -262,7 +262,7 @@ def test_ja_emitida_tomador_em_cnpj_recupera_e_nao_duplica(emissor, monkeypatch)
 # ── consultar ────────────────────────────────────────────────────────────────
 def test_consultar(emissor, monkeypatch):
     fake = FakeSefin(existentes={1: (CHAVE, nfse_xml())})
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     nota = emissor.consultar("NFS" + CHAVE)
     assert nota.chave_acesso == CHAVE and nota.numero_nfse == "147" and nota.nfse_xml
     assert emissor.consultar("9" * 50) is None
@@ -276,7 +276,7 @@ JUST = "Erro na emissão da nota fiscal"
                                                     ("analise", "101103", False)])
 def test_cancelar(emissor, monkeypatch, modo, tipo, cancelada):
     fake = FakeSefin(evento=RespostaEvento(ok=True, evento_xml="<evento/>"))
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     r = emissor.cancelar("NFS" + CHAVE, justificativa=JUST, modo=modo)
     assert r.ok and r.cancelada is cancelada and r.chave_acesso == CHAVE
     chave, xml = fake.evento_enviado
@@ -291,7 +291,7 @@ def test_cancelar(emissor, monkeypatch, modo, tipo, cancelada):
 
 def test_cancelar_recusado(emissor, monkeypatch):
     fake = FakeSefin(evento=RespostaEvento(ok=False, erro_codigo="E0823", erro_msg="acima"))
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     r = emissor.cancelar(CHAVE, justificativa=JUST)
     assert not r.ok and not r.cancelada and r.erro_msg == "[E0823] acima"
 
@@ -300,7 +300,7 @@ def test_cancelar_recusado(emissor, monkeypatch):
                                 {"justificativa": JUST, "modo": "xpto"}])
 def test_cancelar_pedido_invalido_nao_toca_a_rede(emissor, monkeypatch, kw):
     fake = FakeSefin()
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     with pytest.raises(ConfigError):
         emissor.cancelar(CHAVE, **kw)
     assert fake.evento_enviado is None
@@ -316,7 +316,7 @@ def test_cancelar_e0840_no_direto_e_nota_ja_cancelada(emissor, monkeypatch):
         ok=False, erro_codigo="E0840", erro_msg="já vinculado",
         erros=[{"codigo": "E0840", "descricao": "já vinculado", "complemento": None}]))
     fake.situacao_cancelamento = lambda ch: "cancelada"
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     r = emissor.cancelar(CHAVE, justificativa=JUST)
     # quem decide pelo `desfecho` não pode ler "recusado" numa nota cancelada
     assert r.ok and r.cancelada and r.ja_estava_cancelada and r.desfecho == REGISTRADO
@@ -333,7 +333,7 @@ def test_cancelar_e0840_sem_evento_que_cancela_nao_e_cancelada(emissor, monkeypa
         ok=False, erro_codigo="E0840", erro_msg="já vinculado",
         erros=[{"codigo": "E0840", "descricao": "já vinculado", "complemento": None}]))
     fake.situacao_cancelamento = lambda ch: sit
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     r = emissor.cancelar(CHAVE, justificativa=JUST)
     assert not r.ok and not r.cancelada and not r.ja_estava_cancelada
     assert r.desfecho == RECUSADO and r.situacao == sit and r.erro_codigo == "E0840"
@@ -346,7 +346,7 @@ def test_cancelar_e0840_sem_evento_achado_e_ambiguo(emissor, monkeypatch):
         ok=False, erro_codigo="E0840", erro_msg="já vinculado",
         erros=[{"codigo": "E0840", "descricao": "já vinculado", "complemento": None}]))
     fake.situacao_cancelamento = lambda ch: "sem_cancelamento"
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     r = emissor.cancelar(CHAVE, justificativa=JUST)
     assert not r.ok and not r.cancelada and r.ambiguo and r.situacao == "sem_cancelamento"
     assert "NÃO SEI" in (r.erro_msg or "")
@@ -360,7 +360,7 @@ def test_cancelar_e0840_com_consulta_falhando_e_ambiguo(emissor, monkeypatch):
         ok=False, erro_codigo="E0840", erro_msg="já vinculado",
         erros=[{"codigo": "E0840", "descricao": "já vinculado", "complemento": None}]))
     fake.situacao_cancelamento = falha
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     r = emissor.cancelar(CHAVE, justificativa=JUST)
     assert not r.ok and not r.cancelada and r.ambiguo and r.situacao is None
     assert "NÃO SEI" in (r.erro_msg or "")
@@ -370,7 +370,7 @@ def test_cancelar_e0840_na_analise_nao_vira_cancelada(emissor, monkeypatch):
     fake = FakeSefin(evento=RespostaEvento(
         ok=False, erro_codigo="E0840", erro_msg="já vinculado",
         erros=[{"codigo": "E0840", "descricao": "já vinculado", "complemento": None}]))
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     r = emissor.cancelar(CHAVE, justificativa=JUST, modo="analise")
     assert not r.ok and not r.cancelada and not r.ja_estava_cancelada
 
@@ -378,14 +378,14 @@ def test_cancelar_e0840_na_analise_nao_vira_cancelada(emissor, monkeypatch):
 def test_cancelar_ambiguo_nao_e_falha_nem_cancelada(emissor, monkeypatch):
     from pynfsenacional.sefin import AMBIGUO
     fake = FakeSefin(evento=RespostaEvento(ok=False, desfecho=AMBIGUO, erro_msg="timeout"))
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     r = emissor.cancelar(CHAVE, justificativa=JUST)
     assert not r.ok and not r.cancelada and r.ambiguo
 
 
 def test_cancelar_leva_o_prazo_de_90s(emissor, monkeypatch):
     fake = FakeSefin(evento=RespostaEvento(ok=True, evento_xml="<e/>"))
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     emissor.cancelar(CHAVE, justificativa=JUST)
     assert fake.evento_kw == {"prazo_s": 90.0}
     emissor.cancelar(CHAVE, justificativa=JUST, prazo_s=None)
@@ -394,7 +394,7 @@ def test_cancelar_leva_o_prazo_de_90s(emissor, monkeypatch):
 
 def test_cancelar_chave_de_outro_prestador_nao_toca_a_rede(emissor, monkeypatch):
     fake = FakeSefin()
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     outra = CHAVE[:9] + "99888777000166" + CHAVE[23:]
     with pytest.raises(ConfigError, match="outro emitente"):
         emissor.cancelar(outra, justificativa=JUST)
@@ -405,7 +405,7 @@ def test_cancelar_por_procuracao_desliga_a_conferencia_do_emitente(emissor, monk
     """A recusa da chave alheia é o padrão; quem pede por procuração (autor ≠ emitente)
     desliga pelo Emissor, como já podia no `montar_cancelamento`."""
     fake = FakeSefin(evento=RespostaEvento(ok=True, evento_xml="<e/>"))
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     outra = CHAVE[:9] + "99888777000166" + CHAVE[23:]
     r = emissor.cancelar(outra, justificativa=JUST, conferir_emitente=False)
     assert r.ok and fake.evento_enviado is not None
@@ -427,7 +427,7 @@ class FakeParam:
 
 def test_consultar_convenio_usa_o_municipio_do_prestador_ou_o_pedido(emissor, monkeypatch):
     fake = FakeParam()
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     assert emissor.consultar_convenio() == {"aderenteAmbienteNacional": 1}
     emissor.consultar_convenio("3550308")
     assert fake.chamadas == [("convenio", "3304557"), ("convenio", "3550308")]
@@ -435,7 +435,7 @@ def test_consultar_convenio_usa_o_municipio_do_prestador_ou_o_pedido(emissor, mo
 
 def test_consultar_aliquota_repassa_codigo_competencia_e_municipio(emissor, monkeypatch):
     fake = FakeParam()
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     assert emissor.consultar_aliquota("07.11.01.000", "2026-11-01") == [{"Aliq": 2.0}]
     emissor.consultar_aliquota("07.11.01.000", codigo_municipio="3550308")
     assert fake.chamadas == [("aliquota", "3304557", "07.11.01.000", "2026-11-01"),
@@ -466,3 +466,62 @@ def test_assinatura_e_mtls_recebem_os_bytes_do_certificado(emissor, monkeypatch)
     _emitir(emissor, monkeypatch, fake)
     assert vistos["assinatura"]["pkcs12_data"] == esperado
     assert "cert_pfx_path" not in vistos["assinatura"]
+
+
+# ── a v1.02 na produção: o endpoint segue a versão do leiaute (§19, 08/12/2026) ──────────────
+def _emissor_prod(config_dict, pfx_teste, tmp_path, leiaute=""):
+    caminho, senha = pfx_teste
+    d = {**config_dict, "certificado": {"path": str(caminho), "senha": senha},
+         "ambiente": "producao"}
+    if leiaute:
+        d["leiaute"] = leiaute
+    return Emissor(ClienteConfig.from_dict(d), out_dir=tmp_path)
+
+
+def _gravando_versoes(monkeypatch, emissor, fake):
+    versoes = []
+
+    def cliente(versao=None):
+        versoes.append(versao)
+        return fake
+    monkeypatch.setattr(emissor, "_sefin_client", cliente)
+    return versoes
+
+
+@pytest.mark.parametrize("leiaute, versao", [("", "1.01"), ("20260209", "1.01"),
+                                             ("20261208", "1.02"), ("nt009-r3", "1.02")])
+def test_producao_emite_no_endpoint_da_versao_do_leiaute(config_dict, pfx_teste, tmp_path,
+                                                        monkeypatch, leiaute, versao):
+    em = _emissor_prod(config_dict, pfx_teste, tmp_path, leiaute)
+    fake = FakeSefin(resp=_ok())
+    versoes = _gravando_versoes(monkeypatch, em, fake)
+    em.emitir(valor=Decimal("150.00"), descricao="Servico de teste", tomador=TOMADOR)
+    assert versoes == [versao]           # idempotência e envio no MESMO endpoint
+    assert fake.emitiu == 1
+
+
+@pytest.mark.parametrize("leiaute, versao", [("", "1.01"), ("20261208", "1.02")])
+def test_cancelar_usa_a_versao_do_leiaute_no_pedido_e_no_endpoint(
+        config_dict, pfx_teste, tmp_path, monkeypatch, leiaute, versao):
+    em = _emissor_prod(config_dict, pfx_teste, tmp_path, leiaute)
+    fake = FakeSefin(evento=RespostaEvento(ok=True, evento_xml="<evento/>"))
+    versoes = _gravando_versoes(monkeypatch, em, fake)
+    assert em.cancelar(CHAVE, justificativa=JUST).ok
+    assert versoes == [versao]
+    assert etree.fromstring(fake.evento_enviado[1].encode()).get("versao") == versao
+
+
+def test_cancelar_nota_da_outra_versao_pelo_parametro(config_dict, pfx_teste, tmp_path,
+                                                     monkeypatch):
+    """Config já na 1.02 e a nota é de antes (1.01): `versao=` leva o pedido ao endpoint dela."""
+    em = _emissor_prod(config_dict, pfx_teste, tmp_path, "20261208")
+    fake = FakeSefin(evento=RespostaEvento(ok=True, evento_xml="<evento/>"))
+    versoes = _gravando_versoes(monkeypatch, em, fake)
+    assert em.cancelar(CHAVE, justificativa=JUST, versao="1.01").ok
+    assert versoes == ["1.01"]
+    assert etree.fromstring(fake.evento_enviado[1].encode()).get("versao") == "1.01"
+
+
+def test_leiaute_nt009_r3_gravado_vira_o_20261208(emissor):
+    (emissor.out_dir / "leiaute_homologacao.txt").write_text("nt009-r3")
+    assert emissor._leiaute() == "20261208"

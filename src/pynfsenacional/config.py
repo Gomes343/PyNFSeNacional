@@ -50,10 +50,15 @@ LEIAUTE_NT009_R2 = "20261124"
 # então só entra quando a config o FORÇA. Quando o pacote oficial sair, ele ganha a data do pacote
 # e passa a ser o do ambiente que o aplicar.
 LEIAUTE_NT009_SN = "nt009-sn"
-# A v1.02 que a homologação aplica desde 07/12/2026, no MESMO endpoint (§19): a DPS do Release 2
-# com `versao="1.02"` — o SEFIN recusa toda DPS em 1.01 (E1235 do TVerNFSe). O pacote oficial da
-# v1.02 não tinha saído nesse dia: quando sair, este leiaute ganha a data dele.
-LEIAUTE_NT009_R3 = "nt009-r3"
+# A v1.02 (Releases 1, 2 e 3 da NT 009; §19): a DPS do Release 2 com `versao="1.02"`. A
+# homologação a aplica desde 07/12/2026 no MESMO endpoint (recusa a 1.01 com E1235 do TVerNFSe);
+# a produção, desde 08/12/2026 ~20h, nos endpoints NOVOS (`sefin.ENDPOINTS_V102`), enquanto os
+# v1.01 seguem no `20260209`. Pacote oficial `esquemas-xsd-v1.02-20261208` (o mesmo nos dois
+# ambientes). De 07 a 09/12/2026 este leiaute se chamou `nt009-r3` (o pacote não tinha saído): o
+# nome velho segue aceito na config e no arquivo da virada (`LEIAUTES_ALIAS`).
+LEIAUTE_NT009_R3 = "20261208"
+LEIAUTE_V102 = LEIAUTE_NT009_R3
+LEIAUTES_ALIAS = {"nt009-r3": LEIAUTE_NT009_R3}
 LEIAUTES = (LEIAUTE_PRODUCAO, LEIAUTE_NT009, LEIAUTE_NT009_R2, LEIAUTE_NT009_R3,
             LEIAUTE_NT009_SN)
 # Os que têm a ESTRUTURA da NT 009 (finNFSe no infDPS, xDescServ no fim do cServ, CST em trib).
@@ -78,15 +83,22 @@ REG_AP_IBSCBS_SN = (1, 2, 3)
 ATIVIDADES_SN_NFSE = ("07", "08", "09", "10", "11", "12", "13", "14", "90")
 
 
+def normalizar_leiaute(leiaute: str | None) -> str:
+    """O leiaute com o nome de hoje: o `nt009-r3` (07 a 09/12/2026) virou `20261208`."""
+    nome = (leiaute or "").strip()
+    return LEIAUTES_ALIAS.get(nome, nome)
+
+
 def leiaute_do_ambiente(ambiente: str) -> str:
     """O leiaute que o SEFIN do ambiente aplica hoje (§19)."""
     return _LEIAUTE_DO_AMBIENTE.get(ambiente, LEIAUTE_PRODUCAO)
 
 
 def versao_do_leiaute(leiaute: str) -> str:
-    """O `versao` da raiz <DPS> no `leiaute` (§19): 1.02 no nt009-r3 e no nt009-sn, 1.01 nos
-    pacotes publicados até 07/12/2026."""
-    return VERSAO_102 if leiaute in LEIAUTES_102 else VERSAO_101
+    """O `versao` da raiz <DPS> no `leiaute` (§19): 1.02 no 20261208 (ex-nt009-r3) e no
+    nt009-sn, 1.01 nos pacotes anteriores. Na produção é ele que escolhe o endpoint
+    (`sefin.resolver_endpoint`): 1.01 → /SefinNacional, 1.02 → /v2."""
+    return VERSAO_102 if normalizar_leiaute(leiaute) in LEIAUTES_102 else VERSAO_101
 
 
 def versao_do_ambiente(ambiente: str) -> str:
@@ -265,8 +277,12 @@ class ClienteConfig:
     ambiente: str = "homologacao"
     dados_nota: dict[str, Any] = field(default_factory=dict)
     # Leiaute do XSD (§19): vazio = o que o SEFIN do ambiente aplica (`leiaute_do_ambiente`).
-    # Forçar um valor só serve para a virada — quando a produção trocar de pacote antes da lib.
+    # Forçar um valor serve para a virada e, desde 08/12/2026, para levar a produção à v1.02:
+    # `"leiaute": "20261208"` emite nos endpoints /v2 (os v1.01 seguem no padrão).
     leiaute: str = ""
+
+    def __post_init__(self) -> None:
+        self.leiaute = normalizar_leiaute(self.leiaute)
 
     # ── carregamento ──────────────────────────────────────────────────────────
     @classmethod
@@ -296,7 +312,7 @@ class ClienteConfig:
             servico=servico,
             ambiente=d.get("ambiente", "homologacao"),
             dados_nota=d.get("dados_nota", {}),
-            leiaute=str(d.get("leiaute") or "").strip(),
+            leiaute=normalizar_leiaute(str(d.get("leiaute") or "")),
         )
 
     @classmethod

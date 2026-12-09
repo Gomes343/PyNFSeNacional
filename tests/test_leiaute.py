@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import CONFIG_VALIDA
+from conftest import CONFIG_VALIDA, dps_xsd
 from lxml import etree
 from test_regime_regular import REGULAR, TOMADOR_PJ
 
@@ -39,7 +39,7 @@ _ESQUEMAS: dict[str, etree.XMLSchema] = {}
 
 def _esquema(leiaute: str) -> etree.XMLSchema:
     if leiaute not in _ESQUEMAS:
-        _ESQUEMAS[leiaute] = etree.XMLSchema(etree.parse(str(XSD / leiaute / "DPS_v1.01.xsd")))
+        _ESQUEMAS[leiaute] = etree.XMLSchema(etree.parse(dps_xsd(XSD / leiaute)))
     return _ESQUEMAS[leiaute]
 
 

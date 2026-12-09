@@ -10,12 +10,13 @@ substitui o pacote oficial.
 from __future__ import annotations
 
 import copy
+import hashlib
 import re
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import CONFIG_VALIDA
+from conftest import CONFIG_VALIDA, dps_xsd
 from lxml import etree
 
 from pynfsenacional import dps
@@ -59,7 +60,7 @@ def _montar(cfg: ClienteConfig, leiaute: str) -> str:
 
 
 def _erros(xml: str, leiaute: str) -> list[str]:
-    esquema = etree.XMLSchema(etree.parse(str(XSD / leiaute / "DPS_v1.01.xsd")))
+    esquema = etree.XMLSchema(etree.parse(dps_xsd(XSD / leiaute)))
     if esquema.validate(etree.fromstring(xml.encode())):
         return []
     return [e.message for e in esquema.error_log]
@@ -106,13 +107,20 @@ def test_o_nt009_sn_e_o_release_2_com_os_dois_campos():
     assert _erros(sem_campos, LEIAUTE_NT009_SN) == []
 
 
-def test_o_esquema_nt009_r3_e_o_oficial_com_a_versao_1_02():
-    """A pasta nt009-r3/ é o pacote 20261124 byte a byte, fora a linha do TVerNFSe marcada."""
-    for nome in ("DPS_v1.01.xsd", "tiposComplexos_v1.01.xsd", "xmldsig-core-schema.xsd"):
-        assert (XSD / "nt009-r3" / nome).read_bytes() == (XSD / "20261124" / nome).read_bytes()
-    ts = (XSD / "nt009-r3" / "tiposSimples_v1.01.xsd").read_bytes().decode("utf-8")
-    assert _sem_versao_1_02(ts) == (XSD / "20261124" / "tiposSimples_v1.01.xsd").read_bytes(
-    ).decode("utf-8")
+# sha256 dos arquivos do pacote OFICIAL esquemas-xsd-v1.02-20261208 (o mesmo zip na documentação
+# atual e na produção restrita), copiados sem alteração (tests/xsd/README.md).
+SHA_20261208 = {
+    "DPS_v1.02.xsd": "9a63a03fc220eb1859075354fd32e7acd96c0903ee905c5dd0ca928074c25a07",
+    "tiposComplexos_v1.02.xsd": "e54883863f2add2dd7e14586cfc56519e2a79422e0d8bca113e962b921effe77",
+    "tiposSimples_v1.02.xsd": "62b3de90b9678a587b00da737866399157c11368e3a673686d6ea65f275b9a6a",
+    "xmldsig-core-schema.xsd": "8c9792a056aedcadfc95bf16f2d7448a35da40df71533e20aea37d0329980c48",
+}
+
+
+def test_o_esquema_20261208_e_o_pacote_oficial_da_v1_02():
+    """A pasta 20261208/ (o ex-nt009-r3) é o pacote oficial da v1.02 byte a byte."""
+    for nome, sha in SHA_20261208.items():
+        assert hashlib.sha256((XSD / "20261208" / nome).read_bytes()).hexdigest() == sha
 
 
 def _sem_versao_1_02(texto: str) -> str:

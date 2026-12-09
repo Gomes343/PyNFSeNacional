@@ -5,6 +5,32 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+## [1.12.0] - 2026-12-09
+
+A **v1.02 chega à produção**. Em 08/12/2026 (~20h) as Releases 1, 2 e 3 da NT 009 entraram em
+produção em endpoints NOVOS (`https://sefin.nfse.gov.br/v2`), que só aceitam a v1.02; os de sempre
+seguem na v1.01 sem data de descontinuação. O padrão da produção **não muda** (v1.01, byte a byte):
+a config passa à v1.02 com `"leiaute": "20261208"`.
+
+### Adicionado
+- **`sefin.ENDPOINTS_V102` e `resolver_endpoint(..., versao=)`; `SefinClient(..., versao=)`:** a
+  versão do leiaute escolhe o endpoint (produção 1.02 → `/v2`; homologação no de sempre; o endpoint
+  próprio do município ganha de tudo).
+- **`Emissor.cancelar(..., versao=)`:** o pedido de evento e o endpoint seguem a versão do leiaute
+  da config; o parâmetro leva o pedido de uma nota da outra versão ao endpoint dela.
+- **`config.normalizar_leiaute`, `LEIAUTE_V102`, `LEIAUTES_ALIAS`.**
+- **`imovel.max_ajustes(leiaute)`:** o esquema oficial da v1.02 baixou o `gAjusteBCLocImoveis` de
+  1000 para **10** por unidade; `validar_imovel(..., max_ajustes=)` o aplica antes de assinar.
+
+### Alterado
+- **O leiaute `nt009-r3` ganhou a data do pacote oficial: `20261208`** (`LEIAUTE_NT009_R3` é o
+  mesmo objeto). O nome velho segue aceito na config e no arquivo da virada.
+- **`tests/xsd/20261208/`** = o pacote oficial `esquemas-xsd-v1.02-20261208` (sha256 pinado), no
+  lugar do `nt009-r3/` não oficial.
+- `Emissor` pergunta a idempotência (`/dps/{id}`) e envia no endpoint da versão do leiaute; a
+  consulta da nota idem.
+
+
 ## [1.11.0] - 2026-12-07
 
 A **homologação passou à versão 1.02** no mesmo endpoint de sempre. Em 07/12/2026 a produção

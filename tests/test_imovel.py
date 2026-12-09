@@ -282,7 +282,7 @@ def test_emissor_leva_o_imovel_e_barra_o_redutor_no_comercial(pfx_teste, tmp_pat
         d["servico"]["cNBS"] = nbs
         d["certificado"] = {"path": str(caminho), "senha": senha}
         e = Emissor(ClienteConfig.from_dict(d), ambiente="homologacao", out_dir=tmp_path)
-        monkeypatch.setattr(e, "_sefin_client", lambda: Fake())
+        monkeypatch.setattr(e, "_sefin_client", lambda *a, **k: Fake())
         return e
 
     nota = emissor("110021000").emitir(valor="1500.00", descricao="Aluguel", tomador=TOMADOR,
@@ -292,3 +292,14 @@ def test_emissor_leva_o_imovel_e_barra_o_redutor_no_comercial(pfx_teste, tmp_pat
         emissor("110022000").emitir(valor="1500.00", descricao="Aluguel", tomador=TOMADOR,
                                     imovel=APTO)
     assert len(enviados) == 1
+
+
+def test_a_v1_02_aceita_no_maximo_10_ajustes_por_unidade():
+    """O esquema oficial 20261208 (v1.02) baixou o gAjusteBCLocImoveis de 1000 para 10."""
+    onze = copy.deepcopy(APTO)
+    onze["unidades"][0]["ajustes"] = [{"tipo": "01", "valor": "1.00"}] * 11
+    v102 = im.validar_imovel(onze, _cfg().servico, "1500.00", nt009=True,
+                             max_ajustes=im.max_ajustes("20261208"))
+    assert any("no máximo 10" in p for p in v102)
+    antes = im.validar_imovel(onze, _cfg().servico, "1500.00", nt009=True)
+    assert not any("no máximo" in p for p in antes)

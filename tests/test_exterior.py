@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import CONFIG_VALIDA
+from conftest import CONFIG_VALIDA, dps_xsd
 from lxml import etree
 
 from pynfsenacional import dps, exterior
@@ -140,7 +140,7 @@ def test_nota_do_brasil_nao_muda():
 @pytest.mark.parametrize("tomador,ce", [(TOMADOR_NIF, EXPORTACAO),
                                         (TOMADOR_SEM_NIF, TRANSFRONTEIRICO)])
 def test_passa_no_xsd_oficial(leiaute, tomador, ce):
-    esquema = etree.XMLSchema(etree.parse(str(XSD / leiaute / "DPS_v1.01.xsd")))
+    esquema = etree.XMLSchema(etree.parse(dps_xsd(XSD / leiaute)))
     raiz = _dps(tomador, ce, leiaute)
     assert esquema.validate(raiz), [e.message for e in esquema.error_log]
 
@@ -166,7 +166,7 @@ def test_release_2_comext_com_os_opcionais_novos_na_ordem_do_xsd():
         "comExt", "mdPrestacao", "vincPrest", "tpMoeda", "nFatura", "vFatura", "mecAFComexP",
         "mecAFComexT", "movTempBens", "nDUE", "mdic", "nContCambio"]
     assert _texto(raiz, "comExt/vFatura") == "1000.00"
-    esquema = etree.XMLSchema(etree.parse(str(XSD / LEIAUTE_NT009_R2 / "DPS_v1.01.xsd")))
+    esquema = etree.XMLSchema(etree.parse(dps_xsd(XSD / LEIAUTE_NT009_R2)))
     assert esquema.validate(raiz), [e.message for e in esquema.error_log]
 
 
@@ -178,14 +178,14 @@ def test_release_2_comext_com_os_opcionais_novos_na_ordem_do_xsd():
 def test_release_2_passa_no_xsd_e_na_validacao(ce):
     assert _problemas(TOMADOR_SEM_NIF, ce, r2=True) == ""
     raiz = _dps(TOMADOR_SEM_NIF, ce, LEIAUTE_NT009_R2)
-    esquema = etree.XMLSchema(etree.parse(str(XSD / LEIAUTE_NT009_R2 / "DPS_v1.01.xsd")))
+    esquema = etree.XMLSchema(etree.parse(dps_xsd(XSD / LEIAUTE_NT009_R2)))
     assert esquema.validate(raiz), [e.message for e in esquema.error_log]
 
 
 def test_release_2_o_vservmoeda_e_o_xsd_antigo_recusam():
     """O controle negativo: o comExt de um não passa no esquema do outro."""
-    velho = etree.XMLSchema(etree.parse(str(XSD / LEIAUTE_NT009 / "DPS_v1.01.xsd")))
-    novo = etree.XMLSchema(etree.parse(str(XSD / LEIAUTE_NT009_R2 / "DPS_v1.01.xsd")))
+    velho = etree.XMLSchema(etree.parse(dps_xsd(XSD / LEIAUTE_NT009)))
+    novo = etree.XMLSchema(etree.parse(dps_xsd(XSD / LEIAUTE_NT009_R2)))
     raiz = _dps(leiaute=LEIAUTE_NT009_R2)
     assert novo.validate(raiz)
     moeda = raiz.find(f".//{NS}comExt/{NS}tpMoeda")

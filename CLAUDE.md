@@ -108,6 +108,15 @@ ponta a ponta: **validar → montar DPS → assinar → transporte mTLS → Nota
   e `Emissor.sincronizar_dfe` (`dfe.py`, caixa postal do ADN por NSU). Validados ao vivo em
   homologação. O contador de nDPS deixou de travar no `ja_emitida` (compara valor + tomador da
   nota achada) e o valor passou a `Decimal`. Regra em `docs/conhecimento-fiscal.md` §5, §16–§18.
+- **1.12.0 (09/12/2026) — a v1.02 na PRODUÇÃO, por config:** endpoints novos desde 08/12/2026
+  (`https://sefin.nfse.gov.br/v2`, mesmo swagger, outra base; o ADN de contribuintes não tem /v2).
+  A versão do leiaute escolhe o endpoint (`sefin.resolver_endpoint(..., versao=)`,
+  `SefinClient(versao=)`); o `Emissor` pergunta a idempotência, envia, consulta e cancela no endpoint
+  da versão do leiaute da config, e `cancelar(versao=)` leva a nota da outra versão ao dela. O
+  `nt009-r3` virou **`20261208`** (pacote oficial, sha256 pinado em `tests/xsd/20261208/`; o nome
+  velho segue aceito). Na v1.02 o `gAjusteBCLocImoveis` vai a **10** por unidade
+  (`imovel.max_ajustes`). O padrão da produção segue v1.01 byte a byte; `"leiaute": "20261208"` leva
+  à v1.02. Regra em `docs/conhecimento-fiscal.md` §19 ("A v1.02 na PRODUÇÃO").
 - **1.11.0 (07/12/2026) — a homologação na v1.02:** no mesmo endpoint, a produção restrita
   passou a recusar `versao="1.01"` na DPS e no pedido de evento (E1235 `TVerNFSe`). Leiaute novo
   `nt009-r3` (`LEIAUTE_NT009_R3`, padrão da homologação) = a DPS do Release 2 com `versao="1.02"`
@@ -190,12 +199,10 @@ release por tag `vX.Y.Z` (PyPI via Trusted Publishing + Release do GitHub, sem t
 config, com XSD de teste NÃO oficial em `tests/xsd/nt009-sn/` = o `20261124` + os dois campos);
 falta o pacote oficial do **Release 4 (24/12/2026)** (trocar a pasta e dar ao leiaute a data dele),
 o optante pendente (`opSimpNac=4`) e os casos não cobertos do grupo; (3) reportar o classifier de
-licença errado upstream; (4) a **v1.02 na produção**: a homologação já está nela (1.11.0, leiaute
-`nt009-r3`); faltam o pacote OFICIAL de esquemas (trocar `tests/xsd/nt009-r3/`) e as URLs dos
-endpoints novos da Sefin e do ADN de produção, que não estavam no portal em 07/12/2026 — os
-endpoints v1.01 da produção seguem no `20260209` (a virada automática vale dentro de um mesmo
-endpoint, §19); (5) evento de
-substituição.
+licença errado upstream; (4) a **v1.02 na produção** (1.12.0, por config `"leiaute": "20261208"`):
+falta a 1ª emissão real em `/v2`, medir se a nota 1.01 se cancela pelo `/v2` (e o contrário) e,
+provado, tornar o `20261208` o padrão da produção antes da descontinuação da v1.01 (sem data;
+adequar até 01/01/2027); (5) evento de substituição.
 
 Tooling: `pip install -e ".[dev]"` (deps instalam no 3.10–3.14), lock com hashes
 (`requirements-dev.txt`), CI (`.github/workflows/ci.yml`), release por tag (`release.yml`).

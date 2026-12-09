@@ -32,10 +32,11 @@ robô de navegador nem da API de PDF do governo.
 > byte, e a lib escolhe sozinha pelo ambiente. Detalhes em
 > [`docs/conhecimento-fiscal.md` §19](docs/conhecimento-fiscal.md).
 >
-> 🔀 **NT 009 em produção em 07/12/2026, em endpoints novos (v1.02).** Os endpoints de hoje (v1.01)
-> seguem no pacote de 09/02/2026 durante a transição. A homologação exige `versao="1.02"` desde
-> 07/12/2026 (a estrutura do Release 2, pacote de 24/11/2026): é o leiaute `nt009-r3`, padrão da
-> lib nela, inclusive nos eventos. Se o SEFIN de um ambiente trocar de pacote, a
+> 🔀 **NT 009 em produção desde 08/12/2026, em endpoints novos (v1.02).** Os endpoints de sempre
+> (v1.01) seguem no pacote de 09/02/2026 durante a transição, e são o padrão da lib na produção.
+> Para emitir na v1.02 (`https://sefin.nfse.gov.br/v2`), ponha `"leiaute": "20261208"` na config:
+> a lib monta a DPS no esquema oficial da v1.02 e fala com o endpoint dela, inclusive nos eventos.
+> A homologação exige a 1.02 desde 07/12/2026 e é o padrão da lib nela. Se o SEFIN de um ambiente trocar de pacote, a
 > lib percebe a recusa de esquema e manda a mesma DPS no leiaute certo, uma vez só e sem duplicar
 > nota. A 1.9.0 trouxe a **locação de imóvel** no IBS/CBS (redutor social, IPTU, condomínio) e o
 > **tomador no exterior**.

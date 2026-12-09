@@ -54,6 +54,14 @@ AJUSTE_OUTROS = "99"
 
 MAX_UNIDADES = 99
 MAX_AJUSTES = 1000
+# O esquema oficial da v1.02 (20261208) baixou o teto do gAjusteBCLocImoveis para 10 por unidade.
+MAX_AJUSTES_V102 = 10
+
+
+def max_ajustes(leiaute: str) -> int:
+    """O teto de ajustes da base por unidade no `leiaute` (§23): 10 na v1.02, 1000 antes."""
+    from .config import versao_do_leiaute  # import tardio: config é a base
+    return MAX_AJUSTES_V102 if versao_do_leiaute(leiaute) == "1.02" else MAX_AJUSTES
 
 _CIB = re.compile(r"[0-9A-Za-z]{8}")
 _MUN = re.compile(r"[0-9]{7}")
@@ -242,7 +250,7 @@ def _ler_unidade(u: Any, onde: str) -> tuple[Unidade | None, list[str]]:
 
 
 def validar_imovel(imovel: dict[str, Any] | None, servico: Any, valor: Any,
-                   nt009: bool) -> list[str]:
+                   nt009: bool, max_ajustes: int = MAX_AJUSTES) -> list[str]:
     """As regras do Anexo I (NT 009) que dá para conferir ANTES de assinar. `servico` é o
     ``config.Servico`` (cTribNac, cNBS, ibscbs). `nt009`: o leiaute da DPS tem o grupo completo.
 
@@ -292,6 +300,10 @@ def validar_imovel(imovel: dict[str, Any] | None, servico: Any, valor: Any,
     if not locacao and im.locacao is not None:
         problemas.append("E0936: imovel.locacao só vale na locação (cTribNac 99.03)")
 
+    for i, u in enumerate(im.unidades, 1):
+        if MAX_AJUSTES >= len(u.ajustes) > max_ajustes:   # acima de MAX_AJUSTES o ler() já disse
+            problemas.append(f"imovel.unidades[{i}].ajustes: no máximo {max_ajustes} neste "
+                             f"leiaute (esquema da v1.02); recebido {len(u.ajustes)}")
     ajustes = [a for u in im.unidades for a in u.ajustes]
     if ajustes and not locacao:
         problemas.append("E0939: ajustes da base só valem na locação (cTribNac 99.03)")

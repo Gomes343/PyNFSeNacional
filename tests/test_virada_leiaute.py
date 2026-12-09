@@ -16,6 +16,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from conftest import dps_xsd
 from lxml import etree
 
 from pynfsenacional import ClienteConfig, Emissor
@@ -56,7 +57,7 @@ _ESQUEMAS: dict[str, etree.XMLSchema] = {}
 
 def _esquema(leiaute: str) -> etree.XMLSchema:
     if leiaute not in _ESQUEMAS:
-        _ESQUEMAS[leiaute] = etree.XMLSchema(etree.parse(str(XSD / leiaute / "DPS_v1.01.xsd")))
+        _ESQUEMAS[leiaute] = etree.XMLSchema(etree.parse(dps_xsd(XSD / leiaute)))
     return _ESQUEMAS[leiaute]
 
 
@@ -105,7 +106,7 @@ def config(config_dict, pfx_teste):
 
 
 def _emitir(emissor, monkeypatch, fake):
-    monkeypatch.setattr(emissor, "_sefin_client", lambda: fake)
+    monkeypatch.setattr(emissor, "_sefin_client", lambda *a, **k: fake)
     return emissor.emitir(valor=Decimal("150.00"), descricao="Servico de teste",
                           tomador=TOMADOR)
 
