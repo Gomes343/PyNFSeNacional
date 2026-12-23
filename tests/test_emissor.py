@@ -7,12 +7,13 @@ Também consultar/cancelar/sincronizar_dfe, com o mesmo transporte falso.
 
 from __future__ import annotations
 
+from datetime import date, datetime
 from decimal import Decimal
 
 import pytest
 from lxml import etree
 
-from pynfsenacional import ClienteConfig, ConfigError, Emissor
+from pynfsenacional import ClienteConfig, ConfigError, Emissor, relogio
 from pynfsenacional.emissor import mesma_nota
 from pynfsenacional.sefin import RespostaEvento, RespostaSefin
 
@@ -525,3 +526,32 @@ def test_cancelar_nota_da_outra_versao_pelo_parametro(config_dict, pfx_teste, tm
 def test_leiaute_nt009_r3_gravado_vira_o_20261208(emissor):
     (emissor.out_dir / "leiaute_homologacao.txt").write_text("nt009-r3")
     assert emissor._leiaute() == "20261208"
+
+
+@pytest.mark.parametrize("pedida, esperada", [
+    ("2026-11-30", "2026-11-30"),
+    (date(2026, 11, 30), "2026-11-30"),
+    (datetime(2026, 11, 30, 23, 59), "2026-11-30"),
+    (None, "2026-12-01"),
+])
+def test_emitir_leva_a_competencia_pedida(emissor, monkeypatch, pedida, esperada):
+    """A nota de novembro emitida em 1º/12: o dCompet é o pedido; sem pedido, o de hoje."""
+    monkeypatch.setattr(relogio, "agora", lambda: datetime(2026, 12, 1, 9, 0))
+    enviados = []
+
+    class Espiao(FakeSefin):
+        def emitir(self, xml):
+            enviados.append(xml)
+            return super().emitir(xml)
+
+    assert _emitir(emissor, monkeypatch, Espiao(resp=_ok()), competencia=pedida).emitida
+    assert etree.fromstring(enviados[0].encode()).findtext(".//{*}dCompet") == esperada
+
+
+@pytest.mark.parametrize("pedida", ["2026-12-02", "30/11/2026", "2026-02-30", "", 20261130])
+def test_emitir_competencia_invalida_para_antes_da_rede(emissor, monkeypatch, pedida):
+    monkeypatch.setattr(relogio, "agora", lambda: datetime(2026, 12, 1, 9, 0))
+    fake = FakeSefin(resp=_ok())
+    with pytest.raises(ConfigError, match="competência"):
+        _emitir(emissor, monkeypatch, fake, competencia=pedida)
+    assert fake.verificados == [] and fake.emitiu is None

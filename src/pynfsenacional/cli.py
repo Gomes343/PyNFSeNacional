@@ -27,6 +27,7 @@ def _cmd_emitir(args: argparse.Namespace) -> int:
             tomador=tomador,
             numero=args.numero,
             serie=args.serie,
+            competencia=args.competencia,
         )
     except ConfigError as e:           # config/dados inválidos — antes de tocar o SEFIN
         print(f"❌ config inválida:\n{e}", file=sys.stderr)
@@ -116,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--tomador-nome", dest="tomador_nome")
     e.add_argument("--numero", help="nDPS (default: contador do ambiente)")
     e.add_argument("--serie", default="1")
+    e.add_argument("--competencia", help="AAAA-MM-DD (default: hoje); aceita data passada")
     e.add_argument("--ambiente", choices=["homologacao", "producao"],
                    help="homologacao = TESTE (sem validade) · producao = nota real")
     e.add_argument("--pdf", help="gera o DANFSe neste caminho")

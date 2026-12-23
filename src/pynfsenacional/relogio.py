@@ -30,7 +30,7 @@ Formato de `dh_emi`: ISO 8601 com offset, igual ao `date('c')` da referência PH
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone, tzinfo
+from datetime import date, datetime, timedelta, timezone, tzinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
@@ -101,3 +101,20 @@ def d_comp(momento: datetime | None = None) -> str:
     """
     dt = momento or agora()
     return dt.date().isoformat()
+
+
+def ler_competencia(competencia: date | str | None) -> tuple[str | None, str | None]:
+    """A competência pedida pelo chamador → (`dCompet`, problema). None = sem pedido: vale a
+    regra de sempre (`d_comp`). A competência pode ser passada, nunca depois de hoje."""
+    if competencia is None:
+        return None, None
+    if isinstance(competencia, datetime):
+        competencia = competencia.date()
+    if not isinstance(competencia, date):
+        try:
+            competencia = datetime.strptime(competencia, "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            return None, f"competência deve ser uma data AAAA-MM-DD; recebido {competencia!r}"
+    if competencia > agora().date():
+        return None, f"competência {competencia.isoformat()} está no futuro"
+    return competencia.isoformat(), None

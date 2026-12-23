@@ -10,13 +10,14 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from lxml import etree
 
-from . import assinatura, dfe, documentos, dps, eventos, exterior, sefin
+from . import assinatura, dfe, documentos, dps, eventos, exterior, relogio, sefin
 from . import chave as _chave
 from . import imovel as _imovel
 from .certificado import Certificado
@@ -176,7 +177,8 @@ class Emissor:
                tomador: dict[str, Any] | None = None,
                numero: str | None = None, serie: str = "1",
                comercio_exterior: dict[str, Any] | None = None,
-               imovel: dict[str, Any] | None = None) -> Nota:
+               imovel: dict[str, Any] | None = None,
+               competencia: date | str | None = None) -> Nota:
         """Emite uma NFS-e. Pipeline (cada etapa é um módulo):
             1. montar a DPS (dps.montar_dps)        — lógica fiscal
             2. assinar (assinatura.assinar_dps)     — XMLDSIG
@@ -187,6 +189,8 @@ class Emissor:
         `comercio_exterior`: o grupo comExt desta nota e a exportação (§22; ver `montar_dps`).
         `imovel`: o grupo IBSCBS/imovel desta nota — a locação 99.03 com as unidades e os
         ajustes da base, como o redutor social (§23; ver `montar_dps`).
+        `competencia`: o `dCompet` da nota — `date` ou "AAAA-MM-DD". None = hoje em Brasília. Serve
+        para a nota do mês anterior emitida depois da virada; no futuro, é recusada.
 
         Antes de montar a DPS, valida config + tomador (E-codes determinísticos) e
         levanta `ConfigError` — não adianta assinar/enviar uma DPS que o SEFIN vai rejeitar.
@@ -204,6 +208,9 @@ class Emissor:
             problemas.append(
                 f"ambiente inválido: {self.ambiente!r} (use 'homologacao' ou 'producao')"
             )
+        d_comp, erro_comp = relogio.ler_competencia(competencia)
+        if erro_comp:
+            problemas.append(erro_comp)
         try:
             if dps.valor_decimal(valor) <= 0:
                 problemas.append("valor do serviço deve ser maior que zero")
@@ -254,7 +261,7 @@ class Emissor:
             xml = dps.montar_dps(self.cfg, numero=numero, valor=valor, descricao=descricao,
                                  tomador=tomador, ambiente=self.ambiente, serie=serie,
                                  comercio_exterior=comercio_exterior, imovel=imovel,
-                                 leiaute=leiaute)
+                                 leiaute=leiaute, d_comp=d_comp)
             xml_assinado = assinatura.assinar_dps(
                 xml, pkcs12_data=self._pkcs12(), senha=self.cfg.certificado.senha,
             )
