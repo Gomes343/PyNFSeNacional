@@ -5,6 +5,11 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Adicionado
+- **Competência da nota:** `Emissor.emitir(..., competencia=)` (`date` ou `"AAAA-MM-DD"`) e
+  `nfse-nacional emitir --competencia`. Sem o parâmetro, segue a data de hoje, como antes. Data
+  futura ou malformada é recusada antes de assinar.
+
 ## [1.12.0] - 2026-12-09
 
 A **v1.02 chega à produção**. Em 08/12/2026 (~20h) as Releases 1, 2 e 3 da NT 009 entraram em

@@ -65,3 +65,22 @@ def test_cli_verbose_liga_log(monkeypatch):
 def test_cli_sem_subcomando_erra():
     with pytest.raises(SystemExit):
         cli.main([])
+
+
+@pytest.mark.parametrize("args, esperada", [
+    (["--competencia", "2026-11-30"], "2026-11-30"), ([], None)])
+def test_cli_repassa_a_competencia(monkeypatch, args, esperada):
+    pedidos = []
+
+    class FE:
+        def __init__(self, *a, **k):
+            pass
+
+        def emitir(self, **k):
+            pedidos.append(k)
+            return Nota(status="ok", emitida=True, id_cliente="x", numero_nfse="1",
+                        chave_acesso="33")
+
+    monkeypatch.setattr(cli, "Emissor", FE)
+    assert cli.main(["emitir", "cfg.json", "--valor", "1", "--descricao", "x", *args]) == 0
+    assert pedidos[0]["competencia"] == esperada
