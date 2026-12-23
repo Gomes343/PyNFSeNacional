@@ -943,8 +943,10 @@ transição, **sem data de descontinuação** (a recomendação do portal é ade
   `Emissor` pergunta a idempotência e envia no endpoint da versão do leiaute da config. Na
   produção o padrão segue o `20260209` (v1.01); `"leiaute": "20261208"` leva a config à v1.02.
 - **Cancelamento**: o `pedRegEvento` sai na versão do leiaute da config e vai ao endpoint dela.
-  Para a nota emitida na OUTRA versão, `Emissor.cancelar(..., versao="1.01")`. Se uma nota 1.01 se
-  cancela pelo `/v2` (ou o contrário) ainda não foi medido.
+  Para a nota emitida na OUTRA versão, `Emissor.cancelar(..., versao=)`. **Medido em produção em
+  23/12/2026** (duas notas de R$ 1,00, canceladas): a nota 1.01 se cancela pelo `/v2`; a 1.02 **não**
+  se cancela pelo endpoint antigo (**E1235** no `Id` do pedido: a chave nova tem letra), que também
+  não a consulta (HTTP 400). Config em 1.01 e nota em 1.02 → `versao="1.02"`.
 - **Provado em produção em 09/12/2026** (ME/EPP de São Paulo, Simples, tomador CPF, R$ 1,00): a DPS
   `versao="1.02"` no `20261208` foi autorizada pelo `/v2` (cStat 100; a NFS-e volta com
   `versao="1.02"` e a **chave no formato novo** da §2.17, terminando em série + código alfanumérico),
