@@ -110,8 +110,8 @@ ponta a ponta: **validar → montar DPS → assinar → transporte mTLS → Nota
   nota achada) e o valor passou a `Decimal`. Regra em `docs/conhecimento-fiscal.md` §5, §16–§18.
 - **1.13.0 (23/12/2026) — teto no `signxml` e competência na emissão:** o `signxml` 5.5.1
   (19/12/2026) recusa SHA-1 e a instalação nova não assinava: `signxml>=4,<5.5.1`. O teto sai quando
-  o `erpbrasil.assinatura` contornar a recusa (o `check_deprecated_methods` que ele sobrescreve não
-  é mais o caminho) ou o SEFIN aceitar SHA-256. `emitir(competencia=)`/`--competencia` levam o
+  o `erpbrasil.assinatura` contornar a recusa (ele desliga só o `check_deprecated_methods`; a da
+  5.5.1 é outra, em `signxml/algorithms.py`) ou o SEFIN aceitar SHA-256. `emitir(competencia=)`/`--competencia` levam o
   `dCompet`; informada, entra no `mesma_nota` (omitida, não se compara). PRs #3, #4 e #5.
 - **1.12.0 (09/12/2026) — a v1.02 na PRODUÇÃO, por config:** endpoints novos desde 08/12/2026
   (`https://sefin.nfse.gov.br/v2`, mesmo swagger, outra base; o ADN de contribuintes não tem /v2).
