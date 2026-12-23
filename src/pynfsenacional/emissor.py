@@ -133,10 +133,15 @@ def _doc(tomador: dict[str, Any] | None) -> str:
     return dps.documento_tomador(tomador)
 
 
-def mesma_nota(nfse_xml: str | None, valor: Any, tomador: dict[str, Any] | None) -> bool | None:
+def mesma_nota(nfse_xml: str | None, valor: Any, tomador: dict[str, Any] | None,
+               competencia: str | None = None) -> bool | None:
     """A NFS-e de `nfse_xml` é a nota que se está pedindo agora? Compara VALOR e DOCUMENTO
     do tomador — descrição fica de fora de propósito (reescrevê-la num reenvio não faz dela
-    outra nota). None = não deu para conferir."""
+    outra nota). None = não deu para conferir.
+
+    `competencia` ("AAAA-MM-DD"), quando informada, entra na comparação: a mensalidade de
+    novembro e a de dezembro têm o mesmo valor e o mesmo tomador. Omitida, não se compara — um
+    reenvio sem ela, feito no dia seguinte, continua sendo a mesma nota."""
     if not nfse_xml:
         return None
     try:
@@ -147,6 +152,9 @@ def mesma_nota(nfse_xml: str | None, valor: Any, tomador: dict[str, Any] | None)
     if v is None or not (v.text or "").strip():
         return None
     if Decimal(v.text.strip()) != dps.valor_decimal(valor):
+        return False
+    comp = (raiz.findtext(".//{*}dCompet") or "").strip()
+    if competencia and comp and comp != competencia:
         return False
     toma = raiz.find(".//{*}toma")
     doc_xml = ""
@@ -247,7 +255,7 @@ class Emissor:
                 # ☠️ Até a 1.1.0 o contador NÃO andava aqui: depois de um envio sem resposta,
                 # toda emissão seguinte caía nesta DPS e voltava "já emitida", para sempre.
                 self._commit_numero(numero)
-                if mesma_nota(xml, valor, tomador) is False:
+                if mesma_nota(xml, valor, tomador, d_comp) is False:
                     # O número está tomado por OUTRA nota (contador atrasado) → o próximo.
                     logger.warning("nDPS %s já é de outra nota (chave=%s) — pulando", numero, chave)
                     numero = self._proximo_numero()

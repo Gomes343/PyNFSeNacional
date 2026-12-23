@@ -222,12 +222,13 @@ município + código + data) para descobrir/confirmar o `cTribMun` — confirmar
 - **A DPS já existe na SEFIN** (o `HEAD /dps/{id}` volta 200): ou é a MESMA nota, que saiu e a
   resposta se perdeu, ou o contador está atrasado e o número é de OUTRA nota. A lib busca o XML
   pela chave e compara **valor + documento do tomador** (a descrição fica fora — reescrevê-la num
-  reenvio não faz dela outra nota). Mesma nota → `ja_emitida` com o XML; outra nota → pula o
+  reenvio não faz dela outra nota) e, quando `emitir(competencia=)` a informa, também o `dCompet`:
+  a mensalidade de novembro e a de dezembro só diferem nele. Mesma nota → `ja_emitida` com o XML; outra nota → pula o
   número; sem XML para conferir → `ja_emitida` (o ambíguo conta como feito). O contador avança
   nos três casos. Até a 1.1.0 ele não avançava, e toda emissão seguinte caía na mesma DPS.
   Quem passa o `numero=` explícito controla a numeração: a lib só recupera a nota, **sem
   conferir** — e a nota achada pode ser de outro emissor que usou a mesma série. Confira com
-  `emissor.mesma_nota(nota.nfse_xml, valor, tomador)` (`False` = outra nota, a pedida não saiu;
+  `emissor.mesma_nota(nota.nfse_xml, valor, tomador, competencia)` (`False` = outra nota, a pedida não saiu;
   `None` = sem XML para conferir).
 - O documento do tomador é lido **como a DPS o escreve** (`dps.documento_tomador`: `cpf_cnpj`,
   `cpf` ou `cnpj`). Até a 1.3.1 a comparação lia `cpf_cnpj`/`documento`: com o tomador em

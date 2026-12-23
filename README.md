@@ -119,6 +119,7 @@ nota = emissor.emitir(                              # monta DPS → assina → e
     valor=Decimal("150.00"),                        # também aceita "150,00", 150 ou 150.0
     descricao="Sessão de psicoterapia",
     tomador={"cpf_cnpj": "00000000000", "nome": "Fulano de Tal"},
+    # competencia="2026-11-30",                     # opcional: a nota do mês anterior (default: hoje)
 )
 
 print(nota.emitida, nota.numero_nfse, nota.chave_acesso)

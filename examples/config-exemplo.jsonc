@@ -61,7 +61,7 @@
     // "ibscbs": {                            //   grupo IBS/CBS (§8): só a CLASSIFICAÇÃO — o SEFIN
     //   "cIndOp": "050101",                  //   calcula os valores. Obrigatório no Regime
     //   "CST": "000",                        //   Regular desde 01/10/2026; Simples a partir de
-    //   "cClassTrib": "000001",              //   01/01/2027
+    //   "cClassTrib": "000001",              //   01/01/2027 (01/03/2027 em 1.03, 1.05, 1.09, 16.01)
     //   "indFinal": "0"
     // },
     // "cAtvSN": "07"                         //   NT 009 (§8): atividade do Simples (07–14, 90);

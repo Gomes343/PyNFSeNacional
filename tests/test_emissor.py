@@ -7,7 +7,7 @@ Também consultar/cancelar/sincronizar_dfe, com o mesmo transporte falso.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import pytest
@@ -532,6 +532,7 @@ def test_leiaute_nt009_r3_gravado_vira_o_20261208(emissor):
     ("2026-11-30", "2026-11-30"),
     (date(2026, 11, 30), "2026-11-30"),
     (datetime(2026, 11, 30, 23, 59), "2026-11-30"),
+    (datetime(2026, 12, 1, 1, 0, tzinfo=timezone.utc), "2026-11-30"),   # 30/11, 22h em Brasília
     (None, "2026-12-01"),
 ])
 def test_emitir_leva_a_competencia_pedida(emissor, monkeypatch, pedida, esperada):
@@ -555,3 +556,22 @@ def test_emitir_competencia_invalida_para_antes_da_rede(emissor, monkeypatch, pe
     with pytest.raises(ConfigError, match="competência"):
         _emitir(emissor, monkeypatch, fake, competencia=pedida)
     assert fake.verificados == [] and fake.emitiu is None
+
+
+def _mensalidade(competencia):
+    return nfse_xml().replace("<toma>", f"<dCompet>{competencia}</dCompet><toma>", 1)
+
+
+@pytest.mark.parametrize("pedida, emitiu", [
+    ("2026-12-01", 2),       # outra competência = outra nota: pula o número e emite
+    ("2026-11-30", None),    # a mesma: recupera
+    (None, None),            # sem competência, como sempre: valor + tomador
+])
+def test_idempotencia_compara_a_competencia_informada(emissor, monkeypatch, pedida, emitiu):
+    """Mesmo valor e tomador em novembro e dezembro: a resposta perdida da 1ª não pode fazer a
+    2ª voltar como `ja_emitida`."""
+    monkeypatch.setattr(relogio, "agora", lambda: datetime(2026, 12, 1, 9, 0))
+    fake = FakeSefin(existentes={1: (CHAVE, _mensalidade("2026-11-30"))}, resp=_ok())
+    nota = _emitir(emissor, monkeypatch, fake, competencia=pedida)
+    assert fake.emitiu == emitiu
+    assert nota.status == ("ok" if emitiu else "ja_emitida")

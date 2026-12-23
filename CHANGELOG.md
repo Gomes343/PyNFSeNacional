@@ -5,15 +5,23 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
-### Corrigido
-- **Instalação nova não assinava:** o `signxml` 5.5.1 (19/12/2026) passou a recusar SHA-1 na
-  assinatura (*"SHA1-based algorithms are not supported for signing"*), e a DPS sai em `rsa-sha1`.
-  A dependência ganhou teto: `signxml>=4,<5.5.1`.
+## [1.13.0] - 2026-12-23
+
+Volta a assinar em instalação nova (o `signxml` 5.5.1 quebrou quem instalou a partir de 19/12/2026)
+e aceita a competência da nota. Obrigado a @fabceolin pelos três PRs (#3, #4 e #5).
 
 ### Adicionado
 - **Competência da nota:** `Emissor.emitir(..., competencia=)` (`date` ou `"AAAA-MM-DD"`) e
   `nfse-nacional emitir --competencia`. Sem o parâmetro, segue a data de hoje, como antes. Data
-  futura ou malformada é recusada antes de assinar.
+  futura ou malformada é recusada antes de assinar; `datetime` com fuso vale pelo dia de Brasília.
+- **`mesma_nota(..., competencia=)`:** informada em `emitir()`, a competência entra na comparação da
+  idempotência. Com a resposta da nota de novembro perdida, a de dezembro (mesmo valor e tomador)
+  voltava como `ja_emitida` com a chave da outra. Sem ela, a comparação segue em valor + tomador.
+
+### Corrigido
+- **Instalação nova não assinava:** o `signxml` 5.5.1 (19/12/2026) passou a recusar SHA-1 na
+  assinatura (*"SHA1-based algorithms are not supported for signing"*), e a DPS sai em `rsa-sha1`.
+  A dependência ganhou teto: `signxml>=4,<5.5.1`.
 
 ### Documentação
 - **Cronograma do IBS/CBS na redação do Ato Conjunto RFB/CGIBS nº 7/2026** (§8): 1.03, 1.05, 1.09,

@@ -109,6 +109,8 @@ def ler_competencia(competencia: date | str | None) -> tuple[str | None, str | N
     if competencia is None:
         return None, None
     if isinstance(competencia, datetime):
+        if competencia.tzinfo:          # 01/12 à 01:00 UTC ainda é 30/11 em Brasília
+            competencia = competencia.astimezone(FUSO_BRASILIA)
         competencia = competencia.date()
     if not isinstance(competencia, date):
         try:
