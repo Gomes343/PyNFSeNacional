@@ -25,7 +25,7 @@
 **Fora do v0.1 (próximas versões):**
 - IBS/CBS — o grupo `IBSCBS` é emitido quando a config o pede (`servico.ibscbs`, §8/§14): o
   **Regime Regular** já o tem (obrigatório desde 01/10/2026), e o do **Simples** (obrigado a partir
-  de 01/01/2027, Ato Conjunto RFB/CGIBS nº 4/2026) já foi autorizado em homologação no leiaute da
+  de 01/01/2027, ou de 01/03/2027 em alguns subitens: §8) já foi autorizado em homologação no leiaute da
   NT 009 (§19). Faltam os campos do Simples que a NT 009 cria e o esquema ainda não tem
   (`regApIBSCBSSN`, `cAtvSN`), e os casos não cobertos do grupo (destinatário ≠ adquirente, compra
   governamental, referência, imóvel, redução/diferimento).

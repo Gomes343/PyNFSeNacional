@@ -336,8 +336,8 @@ config (JSON)  →  montar DPS (XML)  →  assinar (XMLDSIG)  →  gzip+base64 �
 - ✅ Os campos do Simples da NT 009 (`regApIBSCBSSN`, `cAtvSN`), com as regras de negócio do
   Anexo VI — no leiaute `nt009-sn`, só por config, até o pacote oficial de esquemas os trazer
   (Release 4, anunciado para 24/12/2026)
-  (o grupo IBS/CBS do Simples é obrigatório a partir de 01/01/2027, Ato Conjunto RFB/CGIBS
-  nº 4/2026 e nº 7/2026)
+  (o grupo IBS/CBS do Simples é obrigatório a partir de 01/01/2027 — 01/03/2027 em 1.03, 1.05,
+  1.09, 16.01 e plataformas digitais —, Ato Conjunto RFB/CGIBS nº 4/2026 e nº 7/2026)
 - ⏳ Optante pendente (`opSimpNac=4`) e os casos ainda não cobertos do grupo: destinatário ≠
   adquirente, compra governamental
 - ✅ **Tomador no exterior** (NIF ou motivo, `endExt`) e **exportação de serviço** (`comExt`,
