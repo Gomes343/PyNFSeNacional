@@ -5,6 +5,23 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+## [1.13.2] - 2026-12-23
+
+### Corrigido
+- **DANFSe do Simples (ME/EPP): a linha dos totais aproximados de tributos.** A nota declara um
+  percentual só (`pTotTribSN`), que a `BrazilFiscalReport` não lê (até a 1.5.1): o PDF saía com
+  *"Federais: - ; Estaduais: - ; Municipais: -"*. Agora sai como a NT 008 manda (v1.03.01, nota 12 do
+  item 2.4.5): *"Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: Alíquota no Simples
+  Nacional: 13,50%"*. MEI e não optante não mudam.
+
+### Adicionado
+- **`danfse.classe_danfse()`:** a `Danfse` da `BrazilFiscalReport` com essa linha, para quem passa a
+  própria `DanfseConfig` (canhoto, tarja de cancelada).
+
+### Documentação
+- **Cancelamento entre versões, medido em produção (§19):** o `/v2` cancela a nota emitida na 1.01; o
+  endpoint antigo não cancela a da 1.02 (E1235).
+
 ## [1.13.1] - 2026-12-23
 
 ### Corrigido

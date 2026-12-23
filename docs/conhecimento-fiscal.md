@@ -269,6 +269,11 @@ devolvido pelo SEFIN. Em Python a peça é a `BrazilFiscalReport` (DANFSE). Dois
 2. **UF do "Local da Prestação":** resolver a sigla da UF pelo código IBGE do município de prestação
    (`cLocPrestacao`); sem isso o campo sai como `{município} / BR` (UF vazia).
 
+3. **Totais aproximados de tributos (Lei 12.741/2012):** a linha é obrigatória nas informações
+   complementares (NT 008 v1.03.01, nota 12 do item 2.4.5) — *"Federais: R$ ou % ; Estaduais: … ;
+   Municipais: …"* ou, para quem declara o `pTotTribSN` (ME/EPP), *"Alíquota no Simples Nacional: %"*.
+   A `BrazilFiscalReport` (até a 1.5.1) não lê o `pTotTribSN`; `danfse.classe_danfse()` o escreve.
+
 Conteúdo do DANFSe: cabeçalho NFS-e + QR Code, chave de acesso, blocos Prestador / Tomador /
 Serviço / ISSQN / Federal / IBS-CBS / Valores / Informações Complementares. A4 retrato.
 

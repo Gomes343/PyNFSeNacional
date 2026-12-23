@@ -108,6 +108,9 @@ ponta a ponta: **validar → montar DPS → assinar → transporte mTLS → Nota
   e `Emissor.sincronizar_dfe` (`dfe.py`, caixa postal do ADN por NSU). Validados ao vivo em
   homologação. O contador de nDPS deixou de travar no `ja_emitida` (compara valor + tomador da
   nota achada) e o valor passou a `Decimal`. Regra em `docs/conhecimento-fiscal.md` §5, §16–§18.
+- **1.13.2 (23/12/2026):** a linha dos totais de tributos do ME/EPP no DANFSe («Alíquota no Simples
+  Nacional: x%», NT 008 nota 12), por `danfse.classe_danfse()` — subclasse que troca o texto antes de
+  a BFR desenhar. Sai quando a `BrazilFiscalReport` ler o `pTotTribSN`.
 - **1.13.1 (23/12/2026):** `mesma_nota(competencia=)` aceita `date` como o `emitir()`
   (`relogio.data_competencia`); na 1.13.0 um `date` dava `False` para a própria nota.
 - **1.13.0 (23/12/2026) — teto no `signxml` e competência na emissão:** o `signxml` 5.5.1
