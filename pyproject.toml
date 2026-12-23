@@ -45,7 +45,9 @@ dependencies = [
     # Signature é filha do <DPS> (não do elemento assinado), então o signxml 5 é seguro aqui —
     # tests/test_golden.py confere posição, namespace, DigestValue e verificação.
     "erpbrasil.assinatura>=1.8.0,!=1.8.1",
-    "signxml>=4",                   # o motor do erpbrasil; declarado para não cair no 3.x (pyOpenSSL)
+    # o motor do erpbrasil; declarado para não cair no 3.x (pyOpenSSL). Teto: a 5.5.1
+    # (19/12/2026) recusa assinar com SHA-1, que é o perfil da DPS (rsa-sha1).
+    "signxml>=4,<5.5.1",
     "cryptography>=43",             # leitura do certificado A1 .pfx (PKCS#12, cifras legadas ICP-Brasil)
     "requests>=2.31",               # transporte mTLS ao SEFIN (gzip + base64)
     "requests-pkcs12>=1.25",        # mTLS com o .pfx DIRETO (PKCS#12), como o cURL P12 do PHP

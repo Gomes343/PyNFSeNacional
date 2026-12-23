@@ -5,6 +5,11 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Corrigido
+- **Instalação nova não assinava:** o `signxml` 5.5.1 (19/12/2026) passou a recusar SHA-1 na
+  assinatura (*"SHA1-based algorithms are not supported for signing"*), e a DPS sai em `rsa-sha1`.
+  A dependência ganhou teto: `signxml>=4,<5.5.1`.
+
 ## [1.12.0] - 2026-12-09
 
 A **v1.02 chega à produção**. Em 08/12/2026 (~20h) as Releases 1, 2 e 3 da NT 009 entraram em
