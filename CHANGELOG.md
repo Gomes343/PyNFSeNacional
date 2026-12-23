@@ -15,6 +15,11 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
   `nfse-nacional emitir --competencia`. Sem o parâmetro, segue a data de hoje, como antes. Data
   futura ou malformada é recusada antes de assinar.
 
+### Documentação
+- **Cronograma do IBS/CBS na redação do Ato Conjunto RFB/CGIBS nº 7/2026** (§8): 1.03, 1.05, 1.09,
+  16.01 e plataformas digitais passam a 01/03/2027, também no Simples; condomínio, locação e
+  serviços fora da LC 116, a 01/01/2027.
+
 ## [1.12.0] - 2026-12-09
 
 A **v1.02 chega à produção**. Em 08/12/2026 (~20h) as Releases 1, 2 e 3 da NT 009 entraram em

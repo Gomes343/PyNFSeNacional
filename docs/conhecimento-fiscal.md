@@ -331,14 +331,20 @@ O portal do governo (EmissorWeb), para o caso comum (destinatário = adquirente,
 governamental), emite exatamente esse mínimo: `finNFSe 0`, `indFinal 0`, `cIndOp`, `indDest 0` e
 `gIBSCBS` com `CST` + `cClassTrib`. É o que este montador reproduz.
 
-**Cronograma** (Ato Conjunto RFB/CGIBS nº 4, de 30/07/2026 — contado pelo **fato gerador**, que na
+**Cronograma** (Ato Conjunto RFB/CGIBS nº 4, de 30/07/2026, na redação do
+[nº 7, de 11/11/2026](https://cgibs.gov.br/upload/arquivos/202611/13061456-ato-conjunto-7-rfb-cgibs-alteracao-ato-4.pdf),
+art. 1º, III — contado pelo **fato gerador**, que na
 NFS-e é o `dCompet`, não o dia da emissão):
 
 | Quem | Grupo IBS/CBS na NFS-e |
 |---|---|
 | **Regime Regular** (Lucro Presumido/Real), serviços da lista da LC 116 em geral | obrigatório desde **01/10/2026** |
-| Regime Regular — software/dados/streaming (1.03, 1.05, 1.09), transporte municipal (16.01), plataformas digitais, condomínio, locação e serviços fora da LC 116 | obrigatório desde **01/12/2026** |
-| **Simples Nacional** (qualquer serviço) | obrigatório a partir de **01/01/2027** (Ato Conjunto nº 4, art. 1º, § 1º) |
+| Regime Regular — condomínio, locação e serviços fora da LC 116 (alíneas "e" a "h") | obrigatório a partir de **01/01/2027** |
+| Regime Regular — software/dados/streaming (1.03, 1.05, 1.09), transporte municipal (16.01) e plataformas digitais (alíneas "a" a "c") | obrigatório a partir de **01/03/2027** |
+| **Simples Nacional** — alíneas "d" a "h": os serviços em geral | obrigatório a partir de **01/01/2027** (§ 1º, I) |
+| **Simples Nacional** — alíneas "a" a "c": 1.03, 1.05, 1.09, 16.01 e plataformas digitais | obrigatório a partir de **01/03/2027** (§ 1º, II) |
+
+O nº 7 adiou as datas que o nº 4 fixava em 01/12/2026.
 
 ⚠️ **Obrigatório não é o mesmo que rejeitado:** até 31/12/2026 o SEFIN **autoriza** a DPS sem o
 grupo (medido em 01/10/2026: nota de um optante do Simples, competência 01/10/2026, autorizada sem o
@@ -347,8 +353,9 @@ Regime Regular isso custa dinheiro: a dispensa do recolhimento de 2026 é condic
 acessória (art. 348, § 1º). A data de 03/08/2026, citada em versões antigas deste
 documento, vale para **NF-e/NFC-e**, não para a NFS-e.
 
-Para o **Simples**, emite-se **sem** o grupo **até 31/12/2026** (sem `servico.ibscbs`, nada muda).
-Para o **Regime Regular**, configure o grupo (§14) — ele já é obrigatório.
+Para o **Simples**, emite-se **sem** o grupo **até 31/12/2026** — ou até 28/02/2027 nos subitens
+1.03, 1.05, 1.09 e 16.01 e nas plataformas digitais (sem `servico.ibscbs`, nada muda).
+Para o **Regime Regular**, configure o grupo (§14) — nos serviços em geral ele já é obrigatório.
 
 **Medido em homologação (31/10/2026, leiaute da NT 009):** um ME/EPP (psicologia, Rio de Janeiro)
 emitiu com o grupo — `cIndOp 030101`, `CST 000`, `cClassTrib 000001`, `indFinal 1` — e o SEFIN
@@ -588,7 +595,7 @@ em produção (cStat 100) — o mesmo método do §13.
 | `tribMun/pAliq` | ver §15 | **omitido** em município com convênio ativo (**E0617**): a alíquota vem da parametrização municipal |
 | `tribFed/piscofins` | `CST` (default `08`, §12) | `CST 00` + `tpRetPisCofins 0` no portal (§12) |
 | `totTrib` | `pTotTribSN` | **`pTotTrib`** (federal/estadual/municipal) — ou `indTotTrib` |
-| grupo `IBSCBS` | a partir de 01/01/2027 | **obrigatório** desde 01/10/2026 (§8) |
+| grupo `IBSCBS` | a partir de 01/01/2027 ou 01/03/2027, conforme o serviço (§8) | **obrigatório** desde 01/10/2026 nos serviços em geral (§8) |
 
 ### `totTrib/pTotTrib` — o valor aproximado dos tributos (Lei 12.741/2012)
 
