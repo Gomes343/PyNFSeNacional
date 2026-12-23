@@ -108,6 +108,8 @@ ponta a ponta: **validar → montar DPS → assinar → transporte mTLS → Nota
   e `Emissor.sincronizar_dfe` (`dfe.py`, caixa postal do ADN por NSU). Validados ao vivo em
   homologação. O contador de nDPS deixou de travar no `ja_emitida` (compara valor + tomador da
   nota achada) e o valor passou a `Decimal`. Regra em `docs/conhecimento-fiscal.md` §5, §16–§18.
+- **1.13.1 (23/12/2026):** `mesma_nota(competencia=)` aceita `date` como o `emitir()`
+  (`relogio.data_competencia`); na 1.13.0 um `date` dava `False` para a própria nota.
 - **1.13.0 (23/12/2026) — teto no `signxml` e competência na emissão:** o `signxml` 5.5.1
   (19/12/2026) recusa SHA-1 e a instalação nova não assinava: `signxml>=4,<5.5.1`. O teto sai quando
   o `erpbrasil.assinatura` contornar a recusa (ele desliga só o `check_deprecated_methods`; a da

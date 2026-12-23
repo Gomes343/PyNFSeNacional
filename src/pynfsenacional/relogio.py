@@ -103,11 +103,8 @@ def d_comp(momento: datetime | None = None) -> str:
     return dt.date().isoformat()
 
 
-def ler_competencia(competencia: date | str | None) -> tuple[str | None, str | None]:
-    """A competência pedida pelo chamador → (`dCompet`, problema). None = sem pedido: vale a
-    regra de sempre (`d_comp`). A competência pode ser passada, nunca depois de hoje."""
-    if competencia is None:
-        return None, None
+def data_competencia(competencia: date | str) -> str:
+    """`date`, `datetime` ou "AAAA-MM-DD" → o texto do `dCompet`. Outra coisa é `ValueError`."""
     if isinstance(competencia, datetime):
         if competencia.tzinfo:          # 01/12 à 01:00 UTC ainda é 30/11 em Brasília
             competencia = competencia.astimezone(FUSO_BRASILIA)
@@ -116,7 +113,20 @@ def ler_competencia(competencia: date | str | None) -> tuple[str | None, str | N
         try:
             competencia = datetime.strptime(competencia, "%Y-%m-%d").date()
         except (TypeError, ValueError):
-            return None, f"competência deve ser uma data AAAA-MM-DD; recebido {competencia!r}"
-    if competencia > agora().date():
-        return None, f"competência {competencia.isoformat()} está no futuro"
-    return competencia.isoformat(), None
+            raise ValueError(
+                f"competência deve ser uma data AAAA-MM-DD; recebido {competencia!r}") from None
+    return competencia.isoformat()
+
+
+def ler_competencia(competencia: date | str | None) -> tuple[str | None, str | None]:
+    """A competência pedida pelo chamador → (`dCompet`, problema). None = sem pedido: vale a
+    regra de sempre (`d_comp`). A competência pode ser passada, nunca depois de hoje."""
+    if competencia is None:
+        return None, None
+    try:
+        texto = data_competencia(competencia)
+    except ValueError as e:
+        return None, str(e)
+    if texto > d_comp():                # AAAA-MM-DD: a ordem do texto é a das datas
+        return None, f"competência {texto} está no futuro"
+    return texto, None

@@ -197,8 +197,9 @@ nfse-nacional dfe       config/cliente.json --nsu 0 --destino xmls/
 > **Operação:** o `nDPS` é um contador **interno** por prestador+ambiente, persistido em
 > `out/numero_<id>_<ambiente>.txt` — quem atribui o `nNFSe` é o SEFIN. Reenviar a mesma DPS é
 > **idempotente** (`verificarDps`): não duplica. Se a DPS daquele número já existe, a lib busca a
-> nota e compara valor e tomador: é a mesma → devolve `ja_emitida` com o XML; é outra (contador
-> atrasado) → pula o número. Quem passa `numero=` explícito controla a numeração. Para acompanhar o passo a passo, rode
+> nota e compara valor e tomador (e a `competencia`, se informada): é a mesma → devolve `ja_emitida` com o XML; é outra (contador
+> atrasado) → pula o número. Duas notas de mesmo valor e tomador em meses diferentes: informe a
+> `competencia` **nas duas**, senão a segunda pode voltar como `ja_emitida`. Quem passa `numero=` explícito controla a numeração. Para acompanhar o passo a passo, rode
 > `nfse-nacional -v emitir …` (o `-v` vem **antes** do subcomando).
 
 ---

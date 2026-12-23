@@ -575,3 +575,22 @@ def test_idempotencia_compara_a_competencia_informada(emissor, monkeypatch, pedi
     nota = _emitir(emissor, monkeypatch, fake, competencia=pedida)
     assert fake.emitiu == emitiu
     assert nota.status == ("ok" if emitiu else "ja_emitida")
+
+
+@pytest.mark.parametrize("competencia, esperado", [
+    ("2026-11-30", True),
+    (date(2026, 11, 30), True),         # até a 1.13.0 dava False: "a nota não saiu"
+    (datetime(2026, 12, 1, 1, 0, tzinfo=timezone.utc), True),
+    (None, True),
+    (date(2026, 12, 1), False),
+    ("2026-12-01", False),
+])
+def test_mesma_nota_aceita_os_formatos_do_emitir(competencia, esperado):
+    xml = _mensalidade("2026-11-30")
+    assert mesma_nota(xml, Decimal("150"), TOMADOR, competencia) is esperado
+
+
+@pytest.mark.parametrize("competencia", ["30/11/2026", "", 20261130])
+def test_mesma_nota_com_competencia_malformada_nao_responde_false(competencia):
+    with pytest.raises(ValueError, match="competência"):
+        mesma_nota(_mensalidade("2026-11-30"), Decimal("150"), TOMADOR, competencia)

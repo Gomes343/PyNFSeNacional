@@ -5,6 +5,17 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+## [1.13.1] - 2026-12-23
+
+### Corrigido
+- **`mesma_nota(..., competencia=)` com `date`:** a comparação era só com texto, e um `date` (que
+  `emitir()` aceita) dava `False` ("outra nota") para a própria nota. Quem a chama direto, com
+  `numero=` explícito, podia concluir que a nota não saiu e emitir de novo. Agora aceita os formatos
+  de `emitir()`; malformada, levanta `ValueError`. O `emitir()` já convertia e não era afetado.
+
+### Documentação
+- README: a competência na idempotência, e quando informá-la.
+
 ## [1.13.0] - 2026-12-23
 
 Volta a assinar em instalação nova (o `signxml` 5.5.1 quebrou quem instalou a partir de 19/12/2026)

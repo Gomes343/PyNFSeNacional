@@ -134,14 +134,16 @@ def _doc(tomador: dict[str, Any] | None) -> str:
 
 
 def mesma_nota(nfse_xml: str | None, valor: Any, tomador: dict[str, Any] | None,
-               competencia: str | None = None) -> bool | None:
+               competencia: date | str | None = None) -> bool | None:
     """A NFS-e de `nfse_xml` é a nota que se está pedindo agora? Compara VALOR e DOCUMENTO
     do tomador — descrição fica de fora de propósito (reescrevê-la num reenvio não faz dela
     outra nota). None = não deu para conferir.
 
-    `competencia` ("AAAA-MM-DD"), quando informada, entra na comparação: a mensalidade de
-    novembro e a de dezembro têm o mesmo valor e o mesmo tomador. Omitida, não se compara — um
-    reenvio sem ela, feito no dia seguinte, continua sendo a mesma nota."""
+    `competencia` (os formatos de `emitir()`: `date` ou "AAAA-MM-DD"), quando informada, entra na
+    comparação: a mensalidade de novembro e a de dezembro têm o mesmo valor e o mesmo tomador.
+    Omitida, não se compara — um reenvio sem ela, feito no dia seguinte, continua sendo a mesma
+    nota. Malformada, é `ValueError`: um False aqui diria "a nota não saiu"."""
+    pedida = None if competencia is None else relogio.data_competencia(competencia)
     if not nfse_xml:
         return None
     try:
@@ -154,7 +156,7 @@ def mesma_nota(nfse_xml: str | None, valor: Any, tomador: dict[str, Any] | None,
     if Decimal(v.text.strip()) != dps.valor_decimal(valor):
         return False
     comp = (raiz.findtext(".//{*}dCompet") or "").strip()
-    if competencia and comp and comp != competencia:
+    if pedida and comp and comp != pedida:
         return False
     toma = raiz.find(".//{*}toma")
     doc_xml = ""
