@@ -552,7 +552,10 @@ def _montar_ibscbs(
         _el(g, "finNFSe", _fin_nfse(ibs))
     if ibs.get("indFinal") is not None and str(ibs["indFinal"]).strip():
         _el(g, "indFinal", str(ibs["indFinal"]).strip())
-    _el(g, "cIndOp", obrig("cIndOp"))
+    # Opcional nos leiautes da NT 009: com CST de não tributação o SEFIN o recusa (E0859, §8).
+    ind_op = str(ibs.get("cIndOp") or "").strip()
+    if ind_op or not nt009:
+        _el(g, "cIndOp", ind_op or obrig("cIndOp"))
     if leiaute not in LEIAUTES_R2:        # no Release 2 ele está no infDPS (§19)
         _el(g, "indDest", str(ibs.get("indDest", "0")).strip())
     if imovel is not None:

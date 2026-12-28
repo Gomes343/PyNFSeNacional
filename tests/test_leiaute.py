@@ -261,6 +261,45 @@ def test_producao_segue_com_o_grupo_de_antes():
     assert _nomes(_achar(inf, "IBSCBS/valores/trib/gIBSCBS")) == ["CST", "cClassTrib"]
 
 
+# Exportação imune (CST 410): medido em homologação (28/12/2026, leiaute 20261208), o SEFIN
+# recusa o cIndOp com E0859 — a DPS leva só o CST e o cClassTrib (§8).
+IBSCBS_IMUNE = {"CST": "410", "cClassTrib": "410004"}
+
+
+def _imune(leiaute: str, **ibscbs: str) -> ClienteConfig:
+    d = _simples(ibscbs={**IBSCBS_IMUNE, **ibscbs}, cNBS="115021000")
+    return ClienteConfig.from_dict({**_com_campos_sn(d, leiaute), "leiaute": leiaute})
+
+
+@pytest.mark.parametrize("leiaute", [LEIAUTE_NT009, LEIAUTE_NT009_R2, LEIAUTE_NT009_R3,
+                                     LEIAUTE_NT009_SN])
+def test_cst_de_nao_tributacao_omite_o_cindop_na_nt009(leiaute):
+    cfg = _imune(leiaute)
+    assert cfg.validar() == []
+    xml = dps.montar_dps(cfg, numero="12", serie="70000", valor="1262.90",
+                         descricao="Servico de teste", tomador=TOMADORES["cpf"],
+                         ambiente="producao", dh_emi="2026-10-31T10:00:00-03:00",
+                         d_comp="2026-10-31", leiaute=leiaute)
+    assert _erros(xml, leiaute) == []
+    grupo = _nomes(_achar(_inf(xml), "IBSCBS"))
+    assert "cIndOp" not in grupo
+    assert grupo[-1] == "valores"
+
+
+def test_cst_de_nao_tributacao_com_cindop_e_recusado_e0859():
+    problemas = _imune(LEIAUTE_NT009_R3, cIndOp="100302").validar()
+    assert any(p.startswith("E0859") and "omita" in p for p in problemas), problemas
+
+
+def test_cst_de_nao_tributacao_no_leiaute_de_producao_e_recusado():
+    """No 20260209 o cIndOp é obrigatório no XSD: com o 410 não há DPS possível nele."""
+    cfg = _imune(LEIAUTE_PRODUCAO)
+    assert any(p.startswith("E0859") and LEIAUTE_PRODUCAO in p for p in cfg.validar())
+    with pytest.raises(ValueError, match="cIndOp"):
+        dps.montar_dps(cfg, numero="12", valor="1", descricao="x", tomador=None,
+                       ambiente="producao", leiaute=LEIAUTE_PRODUCAO)
+
+
 def test_cnpj_alfanumerico_so_passa_no_esquema_da_nt009():
     """O CNPJ alfanumérico (§1 da NT 009) só existe no esquema novo; o de produção é [0-9]{14}."""
     d = copy.deepcopy(CONFIG_VALIDA)

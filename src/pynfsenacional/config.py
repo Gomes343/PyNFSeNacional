@@ -155,6 +155,10 @@ def outro_leiaute(leiaute: str, msg: str | None = None) -> str:
 # CST do PIS/COFINS que dispensam o tipo de retenção (E0698): Nenhum, sem incidência, suspensão.
 _CST_SEM_TPRET = ("00", "08", "09")
 
+# CST do IBS/CBS de não tributação com que o SEFIN recusa o cIndOp (E0859, §8). Medido só com o
+# 410 (imunidade e não incidência); outro CST entra aqui quando for medido.
+CST_IBSCBS_SEM_CINDOP = ("410",)
+
 
 def percentual(valor: Any) -> Decimal | None:
     """'11.33' / '11,33' / 3 / 0 → Decimal; vazio ou não numérico → None."""
@@ -253,8 +257,9 @@ class Servico:
     # ATIVIDADES_SN_NFSE. Só o ME/EPP; só vai na DPS no leiaute `nt009-sn`. Vazio = não informado.
     cAtvSN: str = ""
     # Grupo IBSCBS da DPS (§8/§14) — só a CLASSIFICAÇÃO; os valores o SEFIN calcula. Chaves:
-    # cIndOp, CST, cClassTrib (obrigatórias no bloco), indFinal (opcional), finNFSe e indDest
-    # (só "0"). Vazio = grupo omitido — o Simples dispensa o grupo até 31/12/2026.
+    # CST, cClassTrib (obrigatórias no bloco), cIndOp (obrigatória, exceto com CST de não
+    # tributação: E0859), indFinal (opcional), finNFSe e indDest (só "0"). Vazio = grupo
+    # omitido — o Simples dispensa o grupo até 31/12/2026.
     ibscbs: dict[str, Any] = field(default_factory=dict)
     # Grupo Atividade/Evento (serv/atvEvento, TCAtvEvento). OBRIGATÓRIO quando o cTribNac é do
     # item 12 da lista (diversões, lazer, competições esportivas…): sem ele a SEFIN devolve
@@ -522,13 +527,14 @@ class ClienteConfig:
                     f"servico.ibscbs: {desconhecidas} não é coberto por esta biblioteca "
                     f"(cobertos: {', '.join(IBSCBS_CHAVES)}) — §8"
                 )
-            for k, n in (("cIndOp", 6), ("CST", 3), ("cClassTrib", 6)):
+            for k, n in (("CST", 3), ("cClassTrib", 6)):
                 cod = str(ibs.get(k) or "").strip()
                 if not (cod.isdigit() and len(cod) == n):
                     problemas.append(
                         f"servico.ibscbs.{k} é obrigatório no grupo IBS/CBS, com {n} dígitos; "
                         f"recebido {ibs.get(k)!r}"
                     )
+            problemas += self._validar_cindop(ibs)
             if str(ibs.get("finNFSe", "0")).strip() != "0":
                 problemas.append(
                     f"servico.ibscbs.finNFSe: o leiaute só tem 0 (NFS-e regular); "
@@ -552,6 +558,30 @@ class ClienteConfig:
                     "grupo <dest>, que esta biblioteca ainda não emite — §8"
                 )
         return problemas
+
+    def _validar_cindop(self, ibs: dict[str, Any]) -> list[str]:
+        """O `cIndOp` do grupo IBS/CBS (§8). Com CST de não tributação (`CST_IBSCBS_SEM_CINDOP`),
+        o SEFIN o recusa (E0859) e ele fica de fora — o que só os leiautes da NT 009 permitem
+        (`minOccurs=0`; no de produção ele é obrigatório). Com os demais CST, é obrigatório."""
+        cod = str(ibs.get("cIndOp") or "").strip()
+        sem_cindop = str(ibs.get("CST") or "").strip() in CST_IBSCBS_SEM_CINDOP
+        leiaute = self.leiaute or leiaute_do_ambiente(self.ambiente)
+        if sem_cindop and cod:
+            return [
+                f"E0859: com o CST {ibs.get('CST')} (não tributação) o SEFIN recusa o cIndOp; "
+                "omita servico.ibscbs.cIndOp — §8"
+            ]
+        if sem_cindop and leiaute not in LEIAUTES_NT009:
+            return [
+                f"E0859: com o CST {ibs.get('CST')} o cIndOp fica de fora, e o leiaute "
+                f"{leiaute} (produção, v1.01) o exige; use um leiaute da NT 009 (v1.02) — §8, §19"
+            ]
+        if not sem_cindop and not (cod.isdigit() and len(cod) == 6):
+            return [
+                "servico.ibscbs.cIndOp é obrigatório no grupo IBS/CBS, com 6 dígitos; "
+                f"recebido {ibs.get('cIndOp')!r}"
+            ]
+        return []
 
 
 def atividade_sn(valor: Any) -> str:
