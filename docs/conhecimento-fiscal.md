@@ -908,7 +908,7 @@ O que muda na DPS que esta lib monta (o resto do pacote não toca nela):
 | `indDest` | dentro do `IBSCBS`, depois do `cIndOp` | igual à produção | no `infDPS`, entre `toma` e `interm` (com o `dest?` logo depois) — **obrigatório em toda DPS**, com ou sem o grupo IBS/CBS; sai do `IBSCBS` |
 | `xDescServ` | depois do `cTribMun` | o último do `cServ`, depois do `cNBS`/`cIntContrib` | igual ao Release 1 |
 | `CST` + `cClassTrib` | em `IBSCBS/valores/trib/gIBSCBS` | em `IBSCBS/valores/trib`; o `gIBSCBS` fica só para crédito presumido, tributação regular e diferimento | igual ao Release 1 |
-| `cIndOp` | obrigatório no grupo | opcional no esquema (a lib segue exigindo; o Anexo VIII o dá por item) | igual ao Release 1 |
+| `cIndOp` | obrigatório no grupo | opcional no esquema (a lib segue exigindo, porque o Anexo VIII o dá por item; com CST de não tributação, o 410, sai sem ele: o SEFIN o recusa, E0859, §8) | igual ao Release 1 |
 | `serv/comExt` | `vServMoeda` obrigatório; `nDI?`/`nRE?`; modos 0–4 | igual à produção | sem `vServMoeda`; `nFatura?`/`vFatura?` depois do `tpMoeda`; `nDUIMP?`/`nDUE?` no lugar de `nDI`/`nRE`; `nContCambio?` depois do `mdic`; modo **5** (consumo concomitante) — §22 |
 | CNPJ | `[0-9]{14}` | alfanumérico `[0-9A-Z]{14}` | igual ao Release 1 |
 
