@@ -388,6 +388,9 @@ sob licença MIT** — a obrigatoriedade do Sistema Nacional chega para todo mun
 ninguém deveria precisar pagar duas vezes pela mesma descoberta. O que está aqui é a **regra fiscal
 destilada** e o código que a implementa; **nunca** dado de contribuinte.
 
+*É dev e trabalha como PJ? A GT também cuida da contabilidade de quem é de TI, com Fator R e Anexo III
+na ponta do lápis: [gtcontabilidade.com/ti](https://gtcontabilidade.com/ti/?utm_source=github&utm_medium=referral&utm_campaign=pynfse).*
+
 ---
 
 ## ⚖️ Aviso legal
