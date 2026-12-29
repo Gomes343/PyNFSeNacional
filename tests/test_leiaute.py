@@ -28,9 +28,10 @@ from pynfsenacional.config import (
     LEIAUTES,
     LEIAUTES_R2,
     ClienteConfig,
+    ConfigError,
     leiaute_do_ambiente,
 )
-from pynfsenacional.emissor import _dica_leiaute
+from pynfsenacional.emissor import Emissor, _dica_leiaute
 
 NS = "http://www.sped.fazenda.gov.br/nfse"
 XSD = Path(__file__).parent / "xsd"
@@ -291,13 +292,49 @@ def test_cst_de_nao_tributacao_com_cindop_e_recusado_e0859():
     assert any(p.startswith("E0859") and "omita" in p for p in problemas), problemas
 
 
-def test_cst_de_nao_tributacao_no_leiaute_de_producao_e_recusado():
-    """No 20260209 o cIndOp é obrigatório no XSD: com o 410 não há DPS possível nele."""
-    cfg = _imune(LEIAUTE_PRODUCAO)
-    assert any(p.startswith("E0859") and LEIAUTE_PRODUCAO in p for p in cfg.validar())
+def test_cst_de_nao_tributacao_no_leiaute_de_producao_leva_o_cindop():
+    """No 20260209 o cIndOp é obrigatório no XSD com qualquer CST: com o 410 a DPS sai com ele,
+    como sempre saiu; sem ele não há DPS possível."""
+    cfg = _imune(LEIAUTE_PRODUCAO, cIndOp="100302")
+    assert cfg.validar() == []
+    xml = dps.montar_dps(cfg, numero="12", serie="70000", valor="1262.90",
+                         descricao="Servico de teste", tomador=TOMADORES["cpf"],
+                         ambiente="producao", dh_emi="2026-10-31T10:00:00-03:00",
+                         d_comp="2026-10-31", leiaute=LEIAUTE_PRODUCAO)
+    assert _erros(xml, LEIAUTE_PRODUCAO) == []
+    assert "cIndOp" in _nomes(_achar(_inf(xml), "IBSCBS"))
+
+    sem = _imune(LEIAUTE_PRODUCAO)
+    assert any("cIndOp é obrigatório" in p and LEIAUTE_PRODUCAO in p for p in sem.validar())
     with pytest.raises(ValueError, match="cIndOp"):
-        dps.montar_dps(cfg, numero="12", valor="1", descricao="x", tomador=None,
+        dps.montar_dps(sem, numero="12", valor="1", descricao="x", tomador=None,
                        ambiente="producao", leiaute=LEIAUTE_PRODUCAO)
+
+
+@pytest.mark.parametrize("da_config, por_fora, gravado, sem_cindop_passa", [
+    ("producao", None, None, False),
+    ("producao", None, LEIAUTE_NT009_R3, True),        # a virada já provou o 1.02
+    ("producao", "homologacao", None, True),
+    ("homologacao", "producao", None, False),
+])
+def test_o_emissor_valida_o_cindop_pelo_leiaute_que_vai_usar(
+        tmp_path, monkeypatch, da_config, por_fora, gravado, sem_cindop_passa):
+    d = _simples(ibscbs=IBSCBS_IMUNE, cNBS="115021000")
+    d.pop("leiaute", None)
+    cfg = ClienteConfig.from_dict({**d, "ambiente": da_config})
+    em = Emissor(cfg, ambiente=por_fora, out_dir=tmp_path)
+    if gravado:
+        (tmp_path / f"leiaute_{em.ambiente}.txt").write_text(gravado, encoding="utf-8")
+
+    class _Passou(Exception):
+        pass
+
+    def _parou(*_a, **_k):
+        raise _Passou
+
+    monkeypatch.setattr(em, "_proximo_numero", _parou)     # a validação acabou: nada é enviado
+    with pytest.raises(_Passou if sem_cindop_passa else ConfigError):
+        em.emitir(valor="10.00", descricao="x", tomador=TOMADORES["cpf"])
 
 
 def test_cnpj_alfanumerico_so_passa_no_esquema_da_nt009():

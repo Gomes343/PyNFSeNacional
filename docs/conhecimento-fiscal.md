@@ -380,9 +380,14 @@ informação de IBS/CBS"*). O `validar()` recusa a config antes.
 incidência) e `cClassTrib 410004` → recusa *"Não é permitido informar cIndOp quando houver
 indicação de não tributação IBS/CBS conforme consulta à calculadora IBS/CBS, segundo tabela CST"*.
 Nos leiautes da NT 009 o `cIndOp` é opcional (`minOccurs=0`), e a DPS sai só com o `CST` e o
-`cClassTrib`; no de produção (`20260209`) ele é obrigatório, então essa DPS só existe na NT 009 —
-o `validar()` recusa antes. Só o 410 foi medido (`CST_IBSCBS_SEM_CINDOP`); outro CST de não
-tributação entra quando for medido. Com os demais CST o `cIndOp` segue obrigatório.
+`cClassTrib`. No de produção (`20260209`) ele é obrigatório no XSD com qualquer CST, e a regra não é
+aplicada: o SEFIN autorizou ali notas com CST de não tributação (820) **e** `cIndOp` até dez/2026.
+Por isso o `validar()` só recusa o `cIndOp` nos leiautes da NT 009, e quem passa do v1.01 para o
+v1.02 tem de tirá-lo da config.
+O texto oficial (Anexo VI v1.04.02) vale para todo CST com `ind_gIBSCBS = 0` na calculadora do
+IBS/CBS, e o **E0860** exige o `cIndOp` quando o indicador é 1. A lib aplica a exceção só ao 410, o
+único medido na v1.02 (`CST_IBSCBS_SEM_CINDOP`); outro CST entra quando for medido. Com os demais
+CST o `cIndOp` segue obrigatório.
 A mesma DPS sem o `cIndOp` (leiaute `20261208`, homologação, dez/2026): **aceita**, e a NFS-e
 devolve o grupo da DPS com o `CST` e o `cClassTrib` pedidos, sem `cIndOp`. A NFS-e traz ainda
 um segundo `IBSCBS`, em `infNFSe`, só com os totais (`totCIBS/vTotNF`): quem confere o grupo
@@ -648,7 +653,7 @@ dá **E0316**. Configurável em `servico.cNBS`; vazio omite o elemento.
 ### O grupo IBS/CBS
 
 Configurável em `servico.ibscbs` (§8): `CST`, `cClassTrib` (obrigatórios no bloco), `cIndOp`
-(obrigatório, exceto com CST de não tributação: E0859), `indFinal` (opcional), `finNFSe` e
+(obrigatório, exceto na NT 009 com CST de não tributação: E0859), `indFinal` (opcional), `finNFSe` e
 `indDest` (só `0` é suportado). O exemplo do portal para
 manutenção de máquinas de um adquirente PJ: `cIndOp 050101`, `CST 000`, `cClassTrib 000001`,
 `indFinal 0`, `indDest 0`. Os códigos são **decisão da contabilidade**, por operação — não copie

@@ -7,11 +7,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 - **Grupo IBS/CBS com CST de não tributação (E0859).** Com o `CST 410` (imunidade e não incidência,
-  ex.: exportação de serviço), o SEFIN recusa a DPS que informa o `cIndOp` (medido em homologação,
-  28/12/2026), e a lib o exigia sempre. Agora, com esse CST, o `cIndOp` fica de fora nos leiautes
-  da NT 009 (onde é `minOccurs=0`) e o `validar()` recusa a config que o informa; no leiaute de
-  produção (`20260209`), que o exige no XSD, o `validar()` explica que essa DPS só existe na NT 009.
-  Com os demais CST nada muda. Regra em `docs/conhecimento-fiscal.md` §4 e §8.
+  ex.: exportação de serviço), o SEFIN recusa na NT 009 a DPS que informa o `cIndOp` (medido em
+  homologação, 28/12/2026), e a lib o exigia sempre. Agora, com esse CST, o `cIndOp` fica de fora
+  nos leiautes da NT 009 (onde é `minOccurs=0`) e o `validar()` recusa a config que o informa. No
+  leiaute de produção (`20260209`), que o exige no XSD, nada muda: a DPS segue com ele. Com os demais
+  CST nada muda. Regra em `docs/conhecimento-fiscal.md` §4 e §8.
+- **`validar(leiaute=)`:** o `Emissor` passa a validar o `cIndOp` pelo leiaute que a DPS vai usar
+  (ambiente passado por fora, virada já gravada), e não só pelo da config.
 
 ## [1.13.2] - 2026-12-23
 
