@@ -199,6 +199,7 @@ A regra de cada erro é **fiscal**, vale para qualquer linguagem. A "Solução" 
 | **E0583** · **E0588** · **E0580** | retenção do ISSQN não permitida | `tpRetISSQN` 2/3 com prestador **MEI** (E0583), com **regime especial** `regEspTrib≠0` (E0588), ou com `tribISSQN` imune/exportação/não incidência (E0580) | sem retenção (`tpRetISSQN=1`) nesses casos (§15) |
 | **E0617** | "não é permitido informar alíquota" (não optante) | `pAliq` numa DPS de **Não Optante** em município com convênio **ativo** — a alíquota é parametrizada pelo município e o SEFIN a aplica | **omitir `pAliq`** (§15) |
 | **E0698** | "se o CST for diferente de 00, 08 ou 09, o tipo de retenção do PIS/COFINS deve ser informado" | `piscofins/CST` tributável sem `tpRetPisCofins` | informar `tpRetPisCofins` (§12) |
+| **E0859** | "não é permitido informar cIndOp quando houver indicação de não tributação IBS/CBS conforme consulta à calculadora IBS/CBS, segundo tabela CST" | grupo IBS/CBS com CST de não tributação (medido com o **410**, imunidade e não incidência) **e** `cIndOp` | **omitir** o `cIndOp` (só nos leiautes da NT 009, onde ele é `minOccurs=0`) — §8 |
 | **E0316** | "código da lista NBS inexistente" | `cNBS` fora da tabela NBS (Anexo B do Manual Integrado) | usar o Item da NBS que o portal oferece para aquele serviço (§14) |
 
 ### Código de serviço: `cTribNac` + `cTribMun`
@@ -318,6 +319,7 @@ Ordem do XSD (`TCRTCInfoIBSCBS`), depois de `<valores>`, como último filho do `
   finNFSe        1      0 = NFS-e regular (única opção do leiaute)
   indFinal       0-1    operação de uso ou consumo pessoal (art. 57 da LC 214): 0 = Não, 1 = Sim
   cIndOp         1      código indicador da operação (tabela "INDOP", Anexo C) — 6 dígitos
+                        (0-1 na NT 009: omitido com CST de não tributação, E0859)
   (tpOper, gRefNFSe, tpEnteGov)   0-1   não cobertos
   indDest        1      0 = o destinatário é o próprio tomador/adquirente; 1 = outro (exige <dest>)
   (dest, imovel)                  0-1   não cobertos
@@ -372,6 +374,24 @@ ainda não traz o grupo `gTribSN` da NT 009 (ver §19).
 **E0322 — o grupo exige o Item da NBS.** Sem `cNBS`, o SEFIN recusa **qualquer** DPS com IBS/CBS,
 de qualquer regime (*"É obrigatório informar na DPS um item da NBS se for declarada qualquer
 informação de IBS/CBS"*). O `validar()` recusa a config antes.
+
+**E0859 — CST de não tributação recusa o `cIndOp`.** Medido em homologação (28/12/2026, leiaute
+`20261208`): ME/EPP com exportação de serviço, grupo com `cIndOp`, `CST 410` (imunidade e não
+incidência) e `cClassTrib 410004` → recusa *"Não é permitido informar cIndOp quando houver
+indicação de não tributação IBS/CBS conforme consulta à calculadora IBS/CBS, segundo tabela CST"*.
+Nos leiautes da NT 009 o `cIndOp` é opcional (`minOccurs=0`), e a DPS sai só com o `CST` e o
+`cClassTrib`. No de produção (`20260209`) ele é obrigatório no XSD com qualquer CST, e a regra não é
+aplicada: o SEFIN autorizou ali notas com CST de não tributação (820) **e** `cIndOp` até dez/2026.
+Por isso o `validar()` só recusa o `cIndOp` nos leiautes da NT 009, e quem passa do v1.01 para o
+v1.02 tem de tirá-lo da config.
+O texto oficial (Anexo VI v1.04.02) vale para todo CST com `ind_gIBSCBS = 0` na calculadora do
+IBS/CBS, e o **E0860** exige o `cIndOp` quando o indicador é 1. A lib aplica a exceção só ao 410, o
+único medido na v1.02 (`CST_IBSCBS_SEM_CINDOP`); outro CST entra quando for medido. Com os demais
+CST o `cIndOp` segue obrigatório.
+A mesma DPS sem o `cIndOp` (leiaute `20261208`, homologação, dez/2026): **aceita**, e a NFS-e
+devolve o grupo da DPS com o `CST` e o `cClassTrib` pedidos, sem `cIndOp`. A NFS-e traz ainda
+um segundo `IBSCBS`, em `infNFSe`, só com os totais (`totCIBS/vTotNF`): quem confere o grupo
+emitido procura o de `infDPS`.
 
 **De onde tirar os códigos:** o **Anexo VIII** (tabela de correlação, gov.br/nfse › documentação
 técnica › RTC) liga cada item da LC 116 ao NBS, ao `cIndOp` e ao `cClassTrib` — psicologia (04.16):
@@ -632,8 +652,9 @@ dá **E0316**. Configurável em `servico.cNBS`; vazio omite o elemento.
 
 ### O grupo IBS/CBS
 
-Configurável em `servico.ibscbs` (§8): `cIndOp`, `CST`, `cClassTrib` (obrigatórios no bloco),
-`indFinal` (opcional), `finNFSe` e `indDest` (só `0` é suportado). O exemplo do portal para
+Configurável em `servico.ibscbs` (§8): `CST`, `cClassTrib` (obrigatórios no bloco), `cIndOp`
+(obrigatório, exceto na NT 009 com CST de não tributação: E0859), `indFinal` (opcional), `finNFSe` e
+`indDest` (só `0` é suportado). O exemplo do portal para
 manutenção de máquinas de um adquirente PJ: `cIndOp 050101`, `CST 000`, `cClassTrib 000001`,
 `indFinal 0`, `indDest 0`. Os códigos são **decisão da contabilidade**, por operação — não copie
 de outro prestador.
@@ -892,7 +913,7 @@ O que muda na DPS que esta lib monta (o resto do pacote não toca nela):
 | `indDest` | dentro do `IBSCBS`, depois do `cIndOp` | igual à produção | no `infDPS`, entre `toma` e `interm` (com o `dest?` logo depois) — **obrigatório em toda DPS**, com ou sem o grupo IBS/CBS; sai do `IBSCBS` |
 | `xDescServ` | depois do `cTribMun` | o último do `cServ`, depois do `cNBS`/`cIntContrib` | igual ao Release 1 |
 | `CST` + `cClassTrib` | em `IBSCBS/valores/trib/gIBSCBS` | em `IBSCBS/valores/trib`; o `gIBSCBS` fica só para crédito presumido, tributação regular e diferimento | igual ao Release 1 |
-| `cIndOp` | obrigatório no grupo | opcional no esquema (a lib segue exigindo; o Anexo VIII o dá por item) | igual ao Release 1 |
+| `cIndOp` | obrigatório no grupo | opcional no esquema (a lib segue exigindo, porque o Anexo VIII o dá por item; com CST de não tributação, o 410, sai sem ele: o SEFIN o recusa, E0859, §8) | igual ao Release 1 |
 | `serv/comExt` | `vServMoeda` obrigatório; `nDI?`/`nRE?`; modos 0–4 | igual à produção | sem `vServMoeda`; `nFatura?`/`vFatura?` depois do `tpMoeda`; `nDUIMP?`/`nDUE?` no lugar de `nDI`/`nRE`; `nContCambio?` depois do `mdic`; modo **5** (consumo concomitante) — §22 |
 | CNPJ | `[0-9]{14}` | alfanumérico `[0-9A-Z]{14}` | igual ao Release 1 |
 

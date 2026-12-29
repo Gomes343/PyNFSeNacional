@@ -205,7 +205,7 @@ class Emissor:
         Antes de montar a DPS, valida config + tomador (E-codes determinísticos) e
         levanta `ConfigError` — não adianta assinar/enviar uma DPS que o SEFIN vai rejeitar.
         """
-        problemas = (self.cfg.validar() + validar_tomador(tomador)
+        problemas = (self.cfg.validar(self._leiaute()) + validar_tomador(tomador)
                      + validar_retencao(self.cfg, tomador)    # E0204/E0237 (§15)
                      + exterior.validar_comercio_exterior(     # §22
                          comercio_exterior, tomador, self.cfg.servico.tributos,
