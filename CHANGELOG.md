@@ -5,6 +5,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+## [1.13.3] - 2026-12-29
+
 ### Corrigido
 - **Grupo IBS/CBS com CST de não tributação (E0859).** Com o `CST 410` (imunidade e não incidência,
   ex.: exportação de serviço), o SEFIN recusa na NT 009 a DPS que informa o `cIndOp` (medido em
