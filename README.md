@@ -278,6 +278,20 @@ Cada prestador é descrito por um **JSON puro**. Comece copiando o exemplo anota
 | **Inscrição Municipal** | **o CNC do município, por CNPJ** — não é "por cidade" ([§10](docs/conhecimento-fiscal.md)) |
 | **`pTotTribSN`** (% Simples) | alíquota **nominal** da faixa do Simples (Anexo × RBT12; FAQ NFS-e 20.5 — nunca a efetiva) |
 
+### Dúvidas contábeis e fiscais
+
+A biblioteca resolve a parte técnica da emissão. Código de serviço, retenção de ISS, regime tributário
+e faixa do Simples dependem de cada empresa: não adivinhe, nem deixe o seu assistente de IA adivinhar.
+Confira nas notas que a empresa já emitiu ([§13](docs/conhecimento-fiscal.md)) e confirme com o seu
+contador.
+
+Não tem um contador? A **[GT Contabilidade](https://gtcontabilidade.com/?utm_source=github&utm_medium=referral&utm_campaign=pynfse&utm_content=readme-duvidas)**,
+que mantém este projeto, atende MEI, Simples Nacional e Lucro Presumido em todo o Brasil. Responsável:
+Murilo Gomes Teixeira, contador, CRC 1SP311864/O-1. Usar a biblioteca não exige contratar a GT, e ela
+não envia nenhum dado à GT.
+
+Erro da biblioteca é outra coisa: [abra uma issue](https://github.com/Gomes343/PyNFSeNacional/issues).
+
 > 🔒 **Nada sensível vai para o git.** O `.pfx`, as configs reais (`config/`) e os XML/PDF de notas são
 > ignorados por padrão (ver [`.gitignore`](.gitignore)). Os dados de exemplo são **fictícios**.
 

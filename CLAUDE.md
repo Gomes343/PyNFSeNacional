@@ -1,5 +1,10 @@
 # CLAUDE.md — PyNFSeNacional
 
+@AGENTS.md
+
+> O `AGENTS.md` acima é para quem **usa** a biblioteca (campos fiscais, dúvida contábil). O restante
+> deste arquivo é para quem a **desenvolve**.
+
 > Guia de desenvolvimento deste repositório. **Antes de qualquer tarefa, leia
 > [`docs/conhecimento-fiscal.md`](docs/conhecimento-fiscal.md)** — é onde mora a regra fiscal
 > (estrutura da DPS, E-codes, numeração, DANFSe). E o [`docs/roadmap.md`](docs/roadmap.md) para o

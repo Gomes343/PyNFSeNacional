@@ -68,6 +68,7 @@ Homepage = "https://github.com/Gomes343/PyNFSeNacional"
 Documentation = "https://github.com/Gomes343/PyNFSeNacional/blob/main/docs/conhecimento-fiscal.md"
 Changelog = "https://github.com/Gomes343/PyNFSeNacional/blob/main/CHANGELOG.md"
 Issues = "https://github.com/Gomes343/PyNFSeNacional/issues"
+"GT Contabilidade (mantenedora)" = "https://gtcontabilidade.com/?utm_source=pypi&utm_medium=referral&utm_campaign=pynfse&utm_content=project-urls"
 
 [project.scripts]
 nfse-nacional = "pynfsenacional.cli:main"

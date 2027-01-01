@@ -6,3 +6,6 @@ contact_links:
   - name: 💬 Dúvidas e discussões
     url: https://github.com/Gomes343/PyNFSeNacional/discussions
     about: Para perguntas de uso, ideias e ajuda da comunidade.
+  - name: 🧾 Dúvida contábil ou fiscal da sua empresa
+    url: https://gtcontabilidade.com/?utm_source=github&utm_medium=referral&utm_campaign=pynfse&utm_content=issue
+    about: Fale com o seu contador. Se não tiver um, a GT Contabilidade, que mantém este projeto, atende.
