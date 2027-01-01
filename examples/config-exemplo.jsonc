@@ -42,7 +42,8 @@
                                               //   o campo é rejeitado (E0315) → deixe ""
     "descricao_padrao": "Serviço Prestado",
     "tributos": {
-      "pTotTribSN": "6.00",                   // ★ se Simples ME/EPP: % efetiva do Simples
+      "pTotTribSN": "6.00",                   // ★ se Simples ME/EPP: % NOMINAL da faixa
+                                              //   (Anexo × RBT12; FAQ NFS-e 20.5), nunca a efetiva
       "piscofins_cst": "08"                   //   CST do PIS/COFINS: "08"=Operação sem Incidência
                                               //   (default) · "00"=Nenhum. Confira no XML que o
                                               //   próprio contribuinte já emitiu (MEI não usa)

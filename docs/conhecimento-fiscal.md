@@ -102,8 +102,8 @@ Cada prestador é descrito por um JSON. Campos marcados ★ são **obrigatórios
 
     "regime": {                        // ★ regime tributário
       "opSimpNac": 3,                  //   1=Não Optante · 2=MEI · 3=Optante ME/EPP (Simples)
-      "regApTribSN": 1,                //   apuração do SN (se optante): 1=fed+mun pelo SN ·
-                                       //   2=fed SN, ISSQN normal · 3=MEI
+      "regApTribSN": 1,                //   apuração do SN, só ME/EPP (MEI omite): 1=fed+mun
+                                       //   pelo SN · 2=fed SN, ISSQN fora · 3=fed+mun fora do SN
       "regEspTrib": 0                  //   regime especial (0=Nenhum)
     }
     // NÃO enviar endereço/nome do prestador quando ele é o emitente (tpEmit=1): E0128/E0121 (§4)
